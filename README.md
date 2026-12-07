@@ -11,6 +11,7 @@ Each episode follows the same pattern: build a real workflow, try to break it wi
 | [ep03-inbox-triage](ep03-inbox-triage) | Customer emails labelled twice, by a fixed Extract step and by an agent, side by side in Excel | Category plus a one-sentence reason |
 | [ep04-contract-clause-checker](ep04-contract-clause-checker) | Reads every page of a supplier contract, schedules included, and flags risky clauses | Risk level, risky clauses, summary, next step |
 | [patterns-expense-review-agent](patterns-expense-review-agent) | An expense policy agent with an 8-question evaluation gate, plus a workflow where the agent proposes a change and a person approves it | Answer from the policy, refuse exceptions, propose but never commit |
+| [licence-command-centre](licence-command-centre) | Microsoft 365, Copilot and Power Platform licence renewals, costs and waste, with a negotiation checklist. Power BI, Power Automate and SharePoint (preview) | No agent: Graph data, flows and a price model |
 
 ## Before you import
 

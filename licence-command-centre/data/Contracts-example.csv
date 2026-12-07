@@ -1,0 +1,2 @@
+Title,SkuPartNumber,Agreement,Partner,TermMonths,BillingFrequency,NegotiatedDiscountPct,CurrentUnitPricePaid,NoticeDays,OwnerEmail,Notes
+Microsoft 365 E3 - main tenant,SPE_E3,CSP NCE,Example Partner Inc.,12,Annual,0,36.00,30,it.manager@contoso.com,Example row - replace with your own

@@ -1,0 +1,159 @@
+table LicenceSubscriptions
+	lineageTag: 2f121e60-81a9-4c9d-b763-524ae6c43b83
+
+	measure 'Annual Cost Today' = SUM ( LicenceSubscriptions[AnnualCostNow] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 6e8005b1-aef9-48cb-a6bc-cd5b7d3c914a
+
+	measure 'Annual Cost At Renewal' = SUM ( LicenceSubscriptions[AnnualCostAtRenewal] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 5b73ac1b-74a2-464a-b4cd-5faaa7a79a89
+
+	measure 'Renewal Increase' = SUM ( LicenceSubscriptions[RenewalImpact] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 8c789f61-da1e-4f88-becc-d87fd0e7e650
+
+	measure 'Renewal Increase %' = DIVIDE ( [Renewal Increase], [Annual Cost Today] )
+		formatString: 0.0%
+		lineageTag: e9dba677-fb1f-4545-a391-adcd39bd9620
+
+	measure 'Renewals Next 90 Days' = CALCULATE ( COUNTROWS ( LicenceSubscriptions ), LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 90 )
+		formatString: 0
+		lineageTag: b669ec2b-0389-4e24-8fee-ee731a0af6e1
+
+	measure 'Cost Renewing Next 180 Days' = CALCULATE ( [Annual Cost At Renewal], LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 180 )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 21a8138c-cb6e-4bd7-97b4-07b608ce9d69
+
+	measure 'Average Readiness %' = DIVIDE ( CALCULATE ( AVERAGE ( LicenceSubscriptions[ReadinessScore] ), LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 180 ), 100 )
+		formatString: 0%
+		lineageTag: 161735cc-24f7-4fd3-b736-0507f963e9ac
+
+	measure 'Unpriced Subscriptions' = CALCULATE ( COUNTROWS ( LicenceSubscriptions ), LicenceSubscriptions[PriceMissing] = TRUE () )
+		formatString: 0
+		lineageTag: 24840530-cfb7-4a83-a9b7-b918c9e8ea58
+
+	column Title
+		dataType: string
+		lineageTag: b24e6bb6-c887-4774-a267-6bee818f18ed
+		summarizeBy: none
+		sourceColumn: Title
+
+	column SubscriptionId
+		dataType: string
+		lineageTag: fdf40c69-d026-4cc1-86de-9395d7df772a
+		summarizeBy: none
+		sourceColumn: SubscriptionId
+
+	column SkuId
+		dataType: string
+		lineageTag: 5493b9d9-d9a5-48c5-ba1d-2814442c51f6
+		summarizeBy: none
+		sourceColumn: SkuId
+
+	column SkuPartNumber
+		dataType: string
+		lineageTag: e228d01f-6e49-4a01-88f8-c29e0b07b2a1
+		summarizeBy: none
+		sourceColumn: SkuPartNumber
+
+	column Category
+		dataType: string
+		lineageTag: 284f4de6-5d3a-4e80-ad47-21c087c4eb28
+		summarizeBy: none
+		sourceColumn: Category
+
+	column Status
+		dataType: string
+		lineageTag: 8e7aa439-9a77-4065-aef7-8c4e85bfe51d
+		summarizeBy: none
+		sourceColumn: Status
+
+	column IsTrial
+		dataType: boolean
+		lineageTag: a4ff27bf-fa37-4a8e-b703-c4fd240a54dc
+		summarizeBy: none
+		sourceColumn: IsTrial
+
+	column TotalLicences
+		dataType: int64
+		lineageTag: 41c6117e-adc9-4e8a-aebe-1d2a8713728c
+		summarizeBy: none
+		sourceColumn: TotalLicences
+
+	column NextLifecycleDate
+		dataType: dateTime
+		lineageTag: a8975269-855a-4fa3-a88d-4cefba32cf87
+		summarizeBy: none
+		sourceColumn: NextLifecycleDate
+
+	column DaysToRenewal
+		dataType: int64
+		lineageTag: 280248da-1db0-427f-88c2-c690150b912b
+		summarizeBy: none
+		sourceColumn: DaysToRenewal
+
+	column CurrentUnitPrice
+		dataType: double
+		lineageTag: 8ca02828-09ff-44b2-a114-c57230a5d16e
+		summarizeBy: none
+		sourceColumn: CurrentUnitPrice
+
+	column NewUnitPrice
+		dataType: double
+		lineageTag: b24c22ec-1b66-402c-b55a-a3bae7e9876e
+		summarizeBy: none
+		sourceColumn: NewUnitPrice
+
+	column AnnualCostNow
+		dataType: double
+		lineageTag: a627ced7-9496-46e5-bce8-5b565c69e6ca
+		summarizeBy: none
+		sourceColumn: AnnualCostNow
+
+	column AnnualCostAtRenewal
+		dataType: double
+		lineageTag: 2a98e712-ca4f-42a1-84b7-5acbfe9cd2b5
+		summarizeBy: none
+		sourceColumn: AnnualCostAtRenewal
+
+	column RenewalImpact
+		dataType: double
+		lineageTag: 129178bc-90ed-4cd2-904a-a232c817668f
+		summarizeBy: none
+		sourceColumn: RenewalImpact
+
+	column PriceMissing
+		dataType: boolean
+		lineageTag: 9435bee9-930f-4361-8289-1ec5d57b39f2
+		summarizeBy: none
+		sourceColumn: PriceMissing
+
+	column ReadinessScore
+		dataType: double
+		lineageTag: 48277336-254f-4a3b-92d5-d65309b57c4e
+		summarizeBy: none
+		sourceColumn: ReadinessScore
+
+	column OwnerEmail
+		dataType: string
+		lineageTag: 01400ae8-d178-4b69-abd2-10e601406675
+		summarizeBy: none
+		sourceColumn: OwnerEmail
+
+	column LastSynced
+		dataType: dateTime
+		lineageTag: 5273bc7e-fd34-49cd-8157-d03faeac397c
+		summarizeBy: none
+		sourceColumn: LastSynced
+
+	partition LicenceSubscriptions = m
+		mode: import
+		source =
+				let
+				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
+				    Items = Source{[Title = "LicenceSubscriptions"]}[Items],
+				    Kept = Table.SelectColumns(Items, {"Title", "SubscriptionId", "SkuId", "SkuPartNumber", "Category", "Status", "IsTrial", "TotalLicences", "NextLifecycleDate", "DaysToRenewal", "CurrentUnitPrice", "NewUnitPrice", "AnnualCostNow", "AnnualCostAtRenewal", "RenewalImpact", "PriceMissing", "ReadinessScore", "OwnerEmail", "LastSynced"}, MissingField.UseNull),
+				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SubscriptionId", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"Status", type text}, {"IsTrial", type logical}, {"TotalLicences", Int64.Type}, {"NextLifecycleDate", type datetime}, {"DaysToRenewal", Int64.Type}, {"CurrentUnitPrice", type number}, {"NewUnitPrice", type number}, {"AnnualCostNow", type number}, {"AnnualCostAtRenewal", type number}, {"RenewalImpact", type number}, {"PriceMissing", type logical}, {"ReadinessScore", type number}, {"OwnerEmail", type text}, {"LastSynced", type datetime}})
+				in
+				    Typed

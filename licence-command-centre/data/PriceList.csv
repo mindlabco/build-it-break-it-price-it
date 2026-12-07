@@ -1,0 +1,31 @@
+Title,SkuPartNumber,Category,PriceBeforeJul2026,PriceFromJul2026,Unit,VerifyPartNumber,Notes
+Office 365 E1,STANDARDPACK,M365 Enterprise,10.00,10.00,user/month,No,No change
+Office 365 E3,ENTERPRISEPACK,M365 Enterprise,23.00,26.00,user/month,No,+13%
+Office 365 E5,ENTERPRISEPREMIUM,M365 Enterprise,38.00,41.00,user/month,No,+8%
+Microsoft 365 E3,SPE_E3,M365 Enterprise,36.00,39.00,user/month,No,+8%
+Microsoft 365 E5,SPE_E5,M365 Enterprise,57.00,60.00,user/month,No,+5%
+Office 365 E1 (no Teams),Office_365_w/o_Teams_Bundle_E1,M365 Enterprise,6.79,6.79,user/month,Yes,No change
+Office 365 E3 (no Teams),Office_365_w/o_Teams_Bundle_E3,M365 Enterprise,14.45,17.45,user/month,Yes,+21%
+Office 365 E5 (no Teams),Office_365_w/o_Teams_Bundle_E5,M365 Enterprise,29.45,32.45,user/month,Yes,+10%
+Microsoft 365 E3 (no Teams),O365_w/o_Teams_Bundle_M3,M365 Enterprise,27.45,30.45,user/month,Yes,+11%
+Microsoft 365 E5 (no Teams),O365_w/o_Teams_Bundle_M5,M365 Enterprise,48.45,51.45,user/month,Yes,+6%
+Microsoft 365 F1,M365_F1_COMM,M365 Frontline,2.25,3.00,user/month,No,+33%
+Microsoft 365 F3,SPE_F1,M365 Frontline,8.00,10.00,user/month,No,+25%
+Microsoft 365 Business Basic,O365_BUSINESS_ESSENTIALS,M365 Business,6.00,7.00,user/month,No,+17%
+Microsoft 365 Business Standard,O365_BUSINESS_PREMIUM,M365 Business,12.50,14.00,user/month,No,+12%
+Microsoft 365 Business Premium,SPB,M365 Business,22.00,22.00,user/month,No,No change
+Microsoft 365 Apps for business,O365_BUSINESS,M365 Apps,8.25,10.00,user/month,No,+21%
+Microsoft 365 Apps for enterprise,OFFICESUBSCRIPTION,M365 Apps,12.00,14.00,user/month,No,+17%
+Enterprise Mobility + Security E3,EMS,Security & Identity,10.60,12.00,user/month,No,+13%
+Enterprise Mobility + Security E5,EMSPREMIUM,Security & Identity,16.40,18.00,user/month,No,+10%
+Microsoft Entra ID P1,AAD_PREMIUM,Security & Identity,6.00,7.00,user/month,No,+17%
+Microsoft Entra ID P2,AAD_PREMIUM_P2,Security & Identity,9.00,10.00,user/month,No,+11%
+Windows E3,WIN10_VDA_E3,Windows,6.63,7.63,user/month,No,+15%
+Windows E5,WIN10_VDA_E5,Windows,11.81,12.81,user/month,No,+8%
+Microsoft 365 Copilot,Microsoft_365_Copilot,Copilot,30.00,30.00,user/month,No,Copilot SKUs excluded from the July 2026 update
+Microsoft 365 Copilot Business,Microsoft_365_Copilot_Business,Copilot,21.00,21.00,user/month,Yes,Under 300 users; promo price 18.00 to 31 Dec 2026
+Copilot Studio capacity pack (25k credits),Copilot_Studio_Capacity_Pack,Copilot,200.00,200.00,pack/month,Yes,Prepaid credits; pooled tenant-wide
+Power BI Pro,POWER_BI_PRO,Power Platform,14.00,14.00,user/month,No,Check current list price
+Power BI Premium Per User,PBI_PREMIUM_PER_USER,Power Platform,24.00,24.00,user/month,No,Check current list price
+Power Apps Premium,POWERAPPS_PER_USER,Power Platform,20.00,20.00,user/month,No,Check current list price
+Power Automate Premium,POWERAUTOMATE_ATTENDED_RPA,Power Platform,15.00,15.00,user/month,No,Check current list price

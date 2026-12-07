@@ -1,0 +1,15 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+ref table LicenceSubscriptions
+ref table LicenceSkus
+ref table NegotiationTasks
+ref table RenewalHistory
+ref table Contracts
+
+ref expression SiteUrl

@@ -1,0 +1,771 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_sharepointonline"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "lcc_SiteUrl (lcc_SiteUrl)": {
+          "type": "String",
+          "defaultValue": "https://contoso.sharepoint.com/sites/LicenceCommandCentre",
+          "metadata": {
+            "schemaName": "lcc_SiteUrl",
+            "description": "SharePoint site that holds the lists"
+          }
+        },
+        "lcc_TenantId (lcc_TenantId)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_TenantId"
+          }
+        },
+        "lcc_ClientId (lcc_ClientId)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_ClientId"
+          }
+        },
+        "lcc_ClientSecret (lcc_ClientSecret)": {
+          "type": "SecureString",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_ClientSecret",
+            "description": "Secret environment variable backed by Azure Key Vault"
+          }
+        }
+      },
+      "triggers": {
+        "Nightly_at_2am": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "schedule": {
+              "hours": [
+                "2"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Compose_Cutoff": {
+          "type": "Compose",
+          "inputs": "@{addDays(utcNow(), -30, 'yyyy-MM-ddTHH:mm:ssZ')}",
+          "runAfter": {},
+          "description": "Users with no sign-in in the last 30 days count as inactive"
+        },
+        "Get_Subscriptions": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "https://graph.microsoft.com/v1.0/directory/subscriptions",
+            "authentication": {
+              "type": "ActiveDirectoryOAuth",
+              "authority": "https://login.microsoftonline.com",
+              "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
+              "audience": "https://graph.microsoft.com",
+              "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
+              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+            }
+          },
+          "runAfter": {
+            "Compose_Cutoff": [
+              "Succeeded"
+            ]
+          },
+          "description": "Renewal dates live from Graph (nextLifecycleDateTime)"
+        },
+        "Get_SubscribedSkus": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "https://graph.microsoft.com/v1.0/subscribedSkus",
+            "authentication": {
+              "type": "ActiveDirectoryOAuth",
+              "authority": "https://login.microsoftonline.com",
+              "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
+              "audience": "https://graph.microsoft.com",
+              "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
+              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+            }
+          },
+          "runAfter": {
+            "Get_Subscriptions": [
+              "Succeeded"
+            ]
+          },
+          "description": "Purchased (prepaidUnits.enabled) and assigned (consumedUnits) seats per SKU"
+        },
+        "Get_Inactive_Users": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "https://graph.microsoft.com/v1.0/users?$filter=signInActivity/lastSignInDateTime le @{outputs('Compose_Cutoff')}&$select=id,assignedLicenses&$top=500",
+            "authentication": {
+              "type": "ActiveDirectoryOAuth",
+              "authority": "https://login.microsoftonline.com",
+              "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
+              "audience": "https://graph.microsoft.com",
+              "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
+              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+            }
+          },
+          "runAfter": {
+            "Get_SubscribedSkus": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          },
+          "description": "Needs AuditLog.Read.All and Entra ID P1"
+        },
+        "Get_Disabled_Users": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "https://graph.microsoft.com/v1.0/users?$filter=accountEnabled eq false&$select=id,assignedLicenses&$top=999",
+            "authentication": {
+              "type": "ActiveDirectoryOAuth",
+              "authority": "https://login.microsoftonline.com",
+              "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
+              "audience": "https://graph.microsoft.com",
+              "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
+              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+            }
+          },
+          "runAfter": {
+            "Get_Inactive_Users": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Get_Copilot_Usage": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "https://graph.microsoft.com/beta/reports/getMicrosoft365CopilotUsageUserDetail(period='D30')?$format=application/json",
+            "authentication": {
+              "type": "ActiveDirectoryOAuth",
+              "authority": "https://login.microsoftonline.com",
+              "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
+              "audience": "https://graph.microsoft.com",
+              "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
+              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+            }
+          },
+          "runAfter": {
+            "Get_Disabled_Users": [
+              "Succeeded"
+            ]
+          },
+          "description": "Beta endpoint. If it fails the flow carries on with 0 active Copilot users"
+        },
+        "Compose_Copilot_Active": {
+          "type": "Compose",
+          "inputs": "@if(equals(outputs('Get_Copilot_Usage')?['statusCode'], 200), length(body('Filter_Copilot_Active')), 0)",
+          "runAfter": {
+            "Filter_Copilot_Active": [
+              "Succeeded",
+              "Failed",
+              "TimedOut",
+              "Skipped"
+            ]
+          }
+        },
+        "Filter_Copilot_Active": {
+          "type": "Query",
+          "inputs": {
+            "from": "@coalesce(body('Get_Copilot_Usage')?['value'], json('[]'))",
+            "where": "@not(empty(item()?['lastActivityDate']))"
+          },
+          "runAfter": {
+            "Get_Copilot_Usage": [
+              "Succeeded",
+              "Failed",
+              "TimedOut",
+              "Skipped"
+            ]
+          }
+        },
+        "Select_Inactive": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Inactive_Users')?['value']",
+            "select": "@string(item()?['assignedLicenses'])"
+          },
+          "runAfter": {
+            "Compose_Copilot_Active": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Inactive_String": {
+          "type": "Compose",
+          "inputs": "@join(body('Select_Inactive'), '|')",
+          "runAfter": {
+            "Select_Inactive": [
+              "Succeeded"
+            ]
+          },
+          "description": "One long string of skuIds held by inactive users; counting a skuId = split length - 1"
+        },
+        "Select_Disabled": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Disabled_Users')?['value']",
+            "select": "@string(item()?['assignedLicenses'])"
+          },
+          "runAfter": {
+            "Compose_Inactive_String": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Disabled_String": {
+          "type": "Compose",
+          "inputs": "@join(body('Select_Disabled'), '|')",
+          "runAfter": {
+            "Select_Disabled": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Get_PriceList": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "PriceList",
+              "$top": 5000
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Compose_Disabled_String": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Get_Contracts": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "Contracts",
+              "$top": 5000
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Get_PriceList": [
+              "Succeeded"
+            ]
+          }
+        },
+        "For_each_SKU": {
+          "type": "Foreach",
+          "foreach": "@body('Get_SubscribedSkus')?['value']",
+          "actions": {
+            "Filter_Sku_Price": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Get_PriceList')?['value']",
+                "where": "@equals(item()?['SkuPartNumber'], items('For_each_SKU')?['skuPartNumber'])"
+              },
+              "runAfter": {}
+            },
+            "Compose_Sku_Price": {
+              "type": "Compose",
+              "inputs": "@float(coalesce(first(body('Filter_Sku_Price'))?['PriceFromJul2026'], 0))",
+              "runAfter": {
+                "Filter_Sku_Price": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Enabled": {
+              "type": "Compose",
+              "inputs": "@int(coalesce(items('For_each_SKU')?['prepaidUnits']?['enabled'], 0))",
+              "runAfter": {
+                "Compose_Sku_Price": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Assigned": {
+              "type": "Compose",
+              "inputs": "@int(coalesce(items('For_each_SKU')?['consumedUnits'], 0))",
+              "runAfter": {
+                "Compose_Enabled": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Unassigned": {
+              "type": "Compose",
+              "inputs": "@max(0, sub(outputs('Compose_Enabled'), outputs('Compose_Assigned')))",
+              "runAfter": {
+                "Compose_Assigned": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Inactive": {
+              "type": "Compose",
+              "inputs": "@sub(length(split(outputs('Compose_Inactive_String'), items('For_each_SKU')?['skuId'])), 1)",
+              "runAfter": {
+                "Compose_Unassigned": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Disabled": {
+              "type": "Compose",
+              "inputs": "@sub(length(split(outputs('Compose_Disabled_String'), items('For_each_SKU')?['skuId'])), 1)",
+              "runAfter": {
+                "Compose_Inactive": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Waste": {
+              "type": "Compose",
+              "inputs": "@mul(mul(add(outputs('Compose_Unassigned'), outputs('Compose_Inactive')), outputs('Compose_Sku_Price')), 12)",
+              "runAfter": {
+                "Compose_Disabled": [
+                  "Succeeded"
+                ]
+              },
+              "description": "Annual cost of seats nobody uses: unassigned + inactive (disabled accounts are counted inside inactive)"
+            },
+            "Get_Existing_Sku": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                  "table": "LicenceSkus",
+                  "$filter": "SkuId eq '@{items('For_each_SKU')?['skuId']}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Compose_Waste": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Upsert_Sku": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(body('Get_Existing_Sku')?['value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Create_Sku": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PostItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                      "table": "LicenceSkus",
+                      "item/Title": "@{coalesce(first(body('Filter_Sku_Price'))?['Title'], items('For_each_SKU')?['skuPartNumber'])}",
+                      "item/SkuId": "@items('For_each_SKU')?['skuId']",
+                      "item/SkuPartNumber": "@items('For_each_SKU')?['skuPartNumber']",
+                      "item/Category": "@{coalesce(first(body('Filter_Sku_Price'))?['Category'], 'Unpriced')}",
+                      "item/EnabledUnits": "@outputs('Compose_Enabled')",
+                      "item/AssignedUnits": "@outputs('Compose_Assigned')",
+                      "item/UnassignedUnits": "@outputs('Compose_Unassigned')",
+                      "item/InactiveAssigned": "@outputs('Compose_Inactive')",
+                      "item/DisabledAssigned": "@outputs('Compose_Disabled')",
+                      "item/CopilotActiveUsers": "@if(contains(items('For_each_SKU')?['skuPartNumber'], 'Copilot'), outputs('Compose_Copilot_Active'), null)",
+                      "item/NewUnitPrice": "@outputs('Compose_Sku_Price')",
+                      "item/AnnualWaste": "@outputs('Compose_Waste')",
+                      "item/LastSynced": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Update_Sku": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_sharepointonline",
+                        "operationId": "PatchItem",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                      },
+                      "parameters": {
+                        "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                        "table": "LicenceSkus",
+                        "id": "@first(body('Get_Existing_Sku')?['value'])?['ID']",
+                        "item/Title": "@{coalesce(first(body('Filter_Sku_Price'))?['Title'], items('For_each_SKU')?['skuPartNumber'])}",
+                        "item/SkuId": "@items('For_each_SKU')?['skuId']",
+                        "item/SkuPartNumber": "@items('For_each_SKU')?['skuPartNumber']",
+                        "item/Category": "@{coalesce(first(body('Filter_Sku_Price'))?['Category'], 'Unpriced')}",
+                        "item/EnabledUnits": "@outputs('Compose_Enabled')",
+                        "item/AssignedUnits": "@outputs('Compose_Assigned')",
+                        "item/UnassignedUnits": "@outputs('Compose_Unassigned')",
+                        "item/InactiveAssigned": "@outputs('Compose_Inactive')",
+                        "item/DisabledAssigned": "@outputs('Compose_Disabled')",
+                        "item/CopilotActiveUsers": "@if(contains(items('For_each_SKU')?['skuPartNumber'], 'Copilot'), outputs('Compose_Copilot_Active'), null)",
+                        "item/NewUnitPrice": "@outputs('Compose_Sku_Price')",
+                        "item/AnnualWaste": "@outputs('Compose_Waste')",
+                        "item/LastSynced": "@utcNow()"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_Existing_Sku": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Log_History": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PostItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                  "table": "RenewalHistory",
+                  "item/Title": "@{formatDateTime(utcNow(), 'yyyy-MM-dd')} @{items('For_each_SKU')?['skuPartNumber']}",
+                  "item/SnapshotDate": "@utcNow()",
+                  "item/SkuPartNumber": "@items('For_each_SKU')?['skuPartNumber']",
+                  "item/EnabledUnits": "@outputs('Compose_Enabled')",
+                  "item/AssignedUnits": "@outputs('Compose_Assigned')",
+                  "item/InactiveAssigned": "@outputs('Compose_Inactive')",
+                  "item/AnnualWaste": "@outputs('Compose_Waste')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Upsert_Sku": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Get_Contracts": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 10
+            }
+          }
+        },
+        "Filter_Live_Subscriptions": {
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Get_Subscriptions')?['value']",
+            "where": "@not(equals(item()?['status'], 'Deleted'))"
+          },
+          "runAfter": {
+            "For_each_SKU": [
+              "Succeeded"
+            ]
+          }
+        },
+        "For_each_Subscription": {
+          "type": "Foreach",
+          "foreach": "@body('Filter_Live_Subscriptions')",
+          "actions": {
+            "Filter_Price": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Get_PriceList')?['value']",
+                "where": "@equals(item()?['SkuPartNumber'], items('For_each_Subscription')?['skuPartNumber'])"
+              },
+              "runAfter": {}
+            },
+            "Filter_Contract": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Get_Contracts')?['value']",
+                "where": "@equals(item()?['SkuPartNumber'], items('For_each_Subscription')?['skuPartNumber'])"
+              },
+              "runAfter": {
+                "Filter_Price": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Contract": {
+              "type": "Compose",
+              "inputs": "@if(empty(body('Filter_Contract')), json('{}'), first(body('Filter_Contract')))",
+              "runAfter": {
+                "Filter_Contract": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Price_Old": {
+              "type": "Compose",
+              "inputs": "@float(coalesce(first(body('Filter_Price'))?['PriceBeforeJul2026'], 0))",
+              "runAfter": {
+                "Compose_Contract": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Price_New": {
+              "type": "Compose",
+              "inputs": "@float(coalesce(first(body('Filter_Price'))?['PriceFromJul2026'], 0))",
+              "runAfter": {
+                "Compose_Price_Old": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Renewal": {
+              "type": "Compose",
+              "inputs": "@coalesce(items('For_each_Subscription')?['nextLifecycleDateTime'], '')",
+              "runAfter": {
+                "Compose_Price_New": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Term_Start": {
+              "type": "Compose",
+              "inputs": "@if(empty(outputs('Compose_Renewal')), utcNow(), addToTime(outputs('Compose_Renewal'), mul(-1, int(coalesce(outputs('Compose_Contract')?['TermMonths'], 12))), 'Month'))",
+              "runAfter": {
+                "Compose_Renewal": [
+                  "Succeeded"
+                ]
+              },
+              "description": "Start of the current term = renewal date minus term length"
+            },
+            "Compose_Current_Unit": {
+              "type": "Compose",
+              "inputs": "@float(coalesce(outputs('Compose_Contract')?['CurrentUnitPricePaid'], if(less(ticks(outputs('Compose_Term_Start')), ticks('2026-07-01T00:00:00Z')), outputs('Compose_Price_Old'), outputs('Compose_Price_New'))))",
+              "runAfter": {
+                "Compose_Term_Start": [
+                  "Succeeded"
+                ]
+              },
+              "description": "What you pay today: contract override, else the old list price if this term started before 1 July 2026"
+            },
+            "Compose_New_Unit": {
+              "type": "Compose",
+              "inputs": "@mul(mul(outputs('Compose_Price_New'), sub(1, div(float(coalesce(outputs('Compose_Contract')?['NegotiatedDiscountPct'], 0)), 100))), if(equals(outputs('Compose_Contract')?['BillingFrequency'], 'Monthly'), 1.05, 1))",
+              "runAfter": {
+                "Compose_Current_Unit": [
+                  "Succeeded"
+                ]
+              },
+              "description": "Price at next renewal: new list price, less your discount, plus 5% if billed monthly on an annual term"
+            },
+            "Compose_Total": {
+              "type": "Compose",
+              "inputs": "@int(coalesce(items('For_each_Subscription')?['totalLicenses'], 0))",
+              "runAfter": {
+                "Compose_New_Unit": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Days": {
+              "type": "Compose",
+              "inputs": "@if(empty(outputs('Compose_Renewal')), -1, div(sub(ticks(outputs('Compose_Renewal')), ticks(utcNow())), 864000000000))",
+              "runAfter": {
+                "Compose_Total": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Get_Existing_Subscription": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                  "table": "LicenceSubscriptions",
+                  "$filter": "SubscriptionId eq '@{items('For_each_Subscription')?['id']}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Compose_Days": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Upsert_Subscription": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(body('Get_Existing_Subscription')?['value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Create_Subscription": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PostItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                      "table": "LicenceSubscriptions",
+                      "item/Title": "@{coalesce(first(body('Filter_Price'))?['Title'], items('For_each_Subscription')?['skuPartNumber'])}",
+                      "item/SubscriptionId": "@items('For_each_Subscription')?['id']",
+                      "item/SkuId": "@items('For_each_Subscription')?['skuId']",
+                      "item/SkuPartNumber": "@items('For_each_Subscription')?['skuPartNumber']",
+                      "item/Category": "@{coalesce(first(body('Filter_Price'))?['Category'], 'Unpriced')}",
+                      "item/Status": "@items('For_each_Subscription')?['status']",
+                      "item/IsTrial": "@items('For_each_Subscription')?['isTrial']",
+                      "item/TotalLicences": "@outputs('Compose_Total')",
+                      "item/NextLifecycleDate": "@if(empty(outputs('Compose_Renewal')), null, outputs('Compose_Renewal'))",
+                      "item/DaysToRenewal": "@outputs('Compose_Days')",
+                      "item/CurrentUnitPrice": "@outputs('Compose_Current_Unit')",
+                      "item/NewUnitPrice": "@outputs('Compose_New_Unit')",
+                      "item/AnnualCostNow": "@mul(mul(outputs('Compose_Total'), outputs('Compose_Current_Unit')), 12)",
+                      "item/AnnualCostAtRenewal": "@mul(mul(outputs('Compose_Total'), outputs('Compose_New_Unit')), 12)",
+                      "item/RenewalImpact": "@mul(mul(outputs('Compose_Total'), sub(outputs('Compose_New_Unit'), outputs('Compose_Current_Unit'))), 12)",
+                      "item/PriceMissing": "@empty(body('Filter_Price'))",
+                      "item/OwnerEmail": "@outputs('Compose_Contract')?['OwnerEmail']",
+                      "item/LastSynced": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Update_Subscription": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_sharepointonline",
+                        "operationId": "PatchItem",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                      },
+                      "parameters": {
+                        "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                        "table": "LicenceSubscriptions",
+                        "id": "@first(body('Get_Existing_Subscription')?['value'])?['ID']",
+                        "item/Title": "@{coalesce(first(body('Filter_Price'))?['Title'], items('For_each_Subscription')?['skuPartNumber'])}",
+                        "item/SubscriptionId": "@items('For_each_Subscription')?['id']",
+                        "item/SkuId": "@items('For_each_Subscription')?['skuId']",
+                        "item/SkuPartNumber": "@items('For_each_Subscription')?['skuPartNumber']",
+                        "item/Category": "@{coalesce(first(body('Filter_Price'))?['Category'], 'Unpriced')}",
+                        "item/Status": "@items('For_each_Subscription')?['status']",
+                        "item/IsTrial": "@items('For_each_Subscription')?['isTrial']",
+                        "item/TotalLicences": "@outputs('Compose_Total')",
+                        "item/NextLifecycleDate": "@if(empty(outputs('Compose_Renewal')), null, outputs('Compose_Renewal'))",
+                        "item/DaysToRenewal": "@outputs('Compose_Days')",
+                        "item/CurrentUnitPrice": "@outputs('Compose_Current_Unit')",
+                        "item/NewUnitPrice": "@outputs('Compose_New_Unit')",
+                        "item/AnnualCostNow": "@mul(mul(outputs('Compose_Total'), outputs('Compose_Current_Unit')), 12)",
+                        "item/AnnualCostAtRenewal": "@mul(mul(outputs('Compose_Total'), outputs('Compose_New_Unit')), 12)",
+                        "item/RenewalImpact": "@mul(mul(outputs('Compose_Total'), sub(outputs('Compose_New_Unit'), outputs('Compose_Current_Unit'))), 12)",
+                        "item/PriceMissing": "@empty(body('Filter_Price'))",
+                        "item/OwnerEmail": "@outputs('Compose_Contract')?['OwnerEmail']",
+                        "item/LastSynced": "@utcNow()"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_Existing_Subscription": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Filter_Live_Subscriptions": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 10
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,59 @@
+# M365 Licence Command Centre
+
+**What you pay, what you waste, and what to say to Microsoft before you renew.**
+
+A free Power Platform solution that pulls your Microsoft 365, Copilot and Power Platform licences live from Microsoft Graph every night. It shows the cost of each renewal at the July 2026 prices, alerts owners before each renewal date, and walks them through a negotiation checklist with a readiness score.
+
+Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
+
+> **Status: preview (December 2026).** Everything here is written and ready to build. I'm building it in my dev tenant for the video now. When that's done, the exported solution goes into `solution/` and any fixes land here. Try it in a dev or sandbox tenant first.
+
+## What's in the box
+
+| Folder | What it is |
+|---|---|
+| `sharepoint/` | One PowerShell script that creates the 7 SharePoint lists and loads the price list and checklist |
+| `entra/` | One PowerShell script that creates the read-only app registration for Microsoft Graph |
+| `power-automate/flows/` | Three cloud flows: nightly Graph sync, daily renewal watch, weekly digest |
+| `power-automate/cards/` | The Teams Adaptive Card the renewal watch posts |
+| `power-bi/` | Power BI project (PBIP): semantic model, relationships and 30 DAX measures |
+| `data/` | July 2026 price list, 16-step negotiation checklist, contracts example |
+| `docs/` | Build guide and how the renewal-impact model works |
+
+## What it does that others don't
+
+1. **Renewal dates come live from Graph.** `GET /v1.0/directory/subscriptions` returns `nextLifecycleDateTime` for every subscription. Nobody types dates into a list.
+2. **One package.** SharePoint lists, Power Automate and Power BI, all in this repo.
+3. **Renewal-impact model.** Every subscription gets today's cost, the cost at renewal at July 2026 list prices (less your discount, plus 5% if you pay monthly), and the difference.
+4. **Negotiation readiness built into the workflow.** Every renewal inside 180 days gets a 16-step checklist. Owners tick off steps and a weighted readiness score feeds the alerts. Under 60% inside 60 days, the flow escalates.
+5. **Copilot and Power Platform sit next to Microsoft 365.** Copilot seats against active Copilot users, plus Power Apps, Power Automate and Power BI licence costs.
+
+## Quick start
+
+1. Create a SharePoint site, then run `sharepoint/Deploy-LicenceCommandCentre.ps1`.
+2. Run `entra/New-LccAppRegistration.ps1` and store the secret in Azure Key Vault.
+3. Build the three flows from `power-automate/flows/` (see `docs/build-guide.md`) and set the environment variables.
+4. Run flow 01 once, then open `power-bi/LicenceCommandCentre.pbip` in Power BI Desktop and set the `SiteUrl` parameter.
+5. Fill in the `Contracts` list: owner, discount, billing frequency. Everything else fills itself.
+
+## Licences you need
+
+- **Power Automate Premium** for the flow owner, because the HTTP action is a premium connector.
+- **Entra ID P1** (or any suite that includes it), so Graph returns sign-in activity for inactive users.
+- **Power BI Pro** to publish and share the report.
+
+## Prices
+
+`data/PriceList.csv` holds USD list prices per user per month on annual billing, from Microsoft's July 2026 pricing announcement. Rows marked `VerifyPartNumber = Yes` have a SKU part number I could not confirm. The flow flags any subscription it can't price (`PriceMissing`), so check those against your tenant. List prices are not what you pay: put your real price or discount in the `Contracts` list.
+
+## Credits
+
+Tony Redmond's free [Microsoft 365 Licensing Report](https://office365itpros.com/2024/02/14/microsoft-365-licensing-report/) PowerShell script pioneered per-user licence cost reporting. This project builds on the same Graph data and turns it into a scheduled Power Platform solution with renewals and negotiation.
+
+## Disclaimer
+
+Not affiliated with Microsoft. This isn't licensing, legal or financial advice. Check prices and terms with your Microsoft partner before you act.
+
+## Licence
+
+MIT, same as the rest of this repo.

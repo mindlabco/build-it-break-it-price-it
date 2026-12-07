@@ -1,0 +1,17 @@
+StepOrder,Title,Phase,DueDaysBeforeRenewal,Weight,Guidance
+1,Confirm the renewal owner and budget holder,180 days,180,5,Name one person who owns the decision. Put them in the Owner column of the Contracts list.
+2,Export 90-day usage and inactive users,180 days,170,8,Use the dashboard Waste page. Inactive = no sign-in for 30 days or a disabled account that still holds a licence.
+3,Find shelfware and overlapping SKUs,180 days,160,8,"Example: Microsoft 365 E5 plus standalone Entra P2, Defender or Power BI Pro that E5 already includes."
+4,Decide whether to co-term renewals,180 days,150,4,Lining up renewal dates gives you one bigger negotiation instead of several small ones.
+5,Model the July 2026 price impact,120 days,120,8,Dashboard Renewal Impact page. Note the uplift and the right-sized cost.
+6,Agree the right-sized seat count,120 days,110,10,"Under NCE you can only reduce seats at renewal (or within 7 days of buying). Decide the number now."
+7,Review Copilot seats against active Copilot users,120 days,100,7,Reassign or drop Copilot seats with no activity in the last 30 days.
+8,Check what the new suite features make redundant,120 days,95,5,The 2026 packaging adds security and management features to the suites. Cancel add-ons you no longer need.
+9,Get at least two partner quotes,90 days,90,10,Ask two or more CSPs (or your LSP) to quote the right-sized quantity.
+10,Ask for a multi-year price lock,90 days,80,8,Ask for 3-year NCE terms or an agreement amendment that holds today's price.
+11,Ask for incentives,90 days,75,6,"Ask about Copilot or E5 step-up discounts, deployment funding and FastTrack help."
+12,Compare annual and monthly billing,90 days,70,4,Monthly billing on an annual term costs more than paying yearly. Check which you are on.
+13,Present the negotiation pack to finance,60 days,60,7,Export the dashboard to PDF and attach the quotes.
+14,Set the renewal quantity before the renewal date,30 days,30,5,Change the renewal seat count in the admin centre or ask your partner to. Do not wait for auto-renew.
+15,Get the final quote and terms in writing,30 days,20,3,Record the negotiated discount and term in the Contracts list.
+16,Diary the 7-day cancellation window,7 days,7,2,After an NCE renewal you have 7 days (168 hours) to reduce or cancel for a prorated refund.

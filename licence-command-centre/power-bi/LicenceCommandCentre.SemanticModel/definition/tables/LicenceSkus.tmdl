@@ -1,0 +1,147 @@
+table LicenceSkus
+	lineageTag: b14c6d67-6b20-488a-b614-db9904f9ac8c
+
+	measure 'Seats Purchased' = SUM ( LicenceSkus[EnabledUnits] )
+		formatString: #,0
+		lineageTag: b05b454f-2241-4e32-af11-dd2a4c6fce6d
+
+	measure 'Seats Assigned' = SUM ( LicenceSkus[AssignedUnits] )
+		formatString: #,0
+		lineageTag: 1d1f95f1-2b2d-47fc-a643-85f7f664dd14
+
+	measure 'Seats Unassigned' = SUM ( LicenceSkus[UnassignedUnits] )
+		formatString: #,0
+		lineageTag: bc72c28d-a6fe-46be-9a15-361bf79c68e3
+
+	measure 'Seats Inactive' = SUM ( LicenceSkus[InactiveAssigned] )
+		formatString: #,0
+		lineageTag: aca94394-6bcb-45a5-925a-0c1264b9e10b
+
+	measure 'Utilisation %' = DIVIDE ( [Seats Assigned] - [Seats Inactive], [Seats Purchased] )
+		formatString: 0.0%
+		lineageTag: be3d9c00-c4ae-4f3a-946e-538b1bfe32fb
+
+	measure 'Annual Waste' = SUM ( LicenceSkus[AnnualWaste] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: caa2d1a1-bf12-4454-88b5-66936f3defbb
+
+	measure 'Full Renewal Cost' = SUMX ( LicenceSkus, LicenceSkus[EnabledUnits] * LicenceSkus[NewUnitPrice] * 12 )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 497e7208-6dd6-41cd-88aa-42e9c47f514c
+
+	measure 'Right-Sized Renewal Cost' = SUMX ( LicenceSkus, MAX ( LicenceSkus[AssignedUnits] - LicenceSkus[InactiveAssigned], 0 ) * LicenceSkus[NewUnitPrice] * 12 )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 05047724-88fb-49a8-90b8-d689b976bf5e
+
+	measure 'Potential Saving' = [Full Renewal Cost] - [Right-Sized Renewal Cost]
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 4dca3f8d-93bd-4b84-8f48-e9cfcddf00a9
+
+	measure 'Copilot Seats' = CALCULATE ( [Seats Assigned], LicenceSkus[Category] = "Copilot" )
+		formatString: #,0
+		lineageTag: b4a3b086-5aad-4e7e-be89-73a5d580f35f
+
+	measure 'Copilot Active Users' = CALCULATE ( MAX ( LicenceSkus[CopilotActiveUsers] ), LicenceSkus[Category] = "Copilot" )
+		formatString: #,0
+		lineageTag: def44529-a3f6-4b95-91f1-2a95222cdd42
+
+	measure 'Copilot Adoption %' = DIVIDE ( [Copilot Active Users], [Copilot Seats] )
+		formatString: 0%
+		lineageTag: ae4dfebf-aa6e-41db-88bb-2d4c65823396
+
+	measure 'Copilot Idle Seat Cost' = CALCULATE ( MAX ( [Copilot Seats] - [Copilot Active Users], 0 ) * AVERAGE ( LicenceSkus[NewUnitPrice] ) * 12, LicenceSkus[Category] = "Copilot" )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 2cba1504-90fc-426f-9cbb-a528618fe46b
+
+	measure 'Power Platform Annual Cost' = CALCULATE ( [Full Renewal Cost], LicenceSkus[Category] = "Power Platform" )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: b56323a5-5b98-4a32-8586-06c5e3cd5a86
+
+	column Title
+		dataType: string
+		lineageTag: adcbb5a8-83fe-4dc4-8aa8-c778ef5da7f9
+		summarizeBy: none
+		sourceColumn: Title
+
+	column SkuId
+		dataType: string
+		lineageTag: 98211185-47a6-45f8-9e29-ad5494e5f2fd
+		summarizeBy: none
+		sourceColumn: SkuId
+
+	column SkuPartNumber
+		dataType: string
+		lineageTag: 8f372cd1-3f87-4366-b7c0-2453aa922658
+		summarizeBy: none
+		sourceColumn: SkuPartNumber
+
+	column Category
+		dataType: string
+		lineageTag: c7ad4e04-4cba-4fd7-82fa-91fb59b0ffdf
+		summarizeBy: none
+		sourceColumn: Category
+
+	column EnabledUnits
+		dataType: int64
+		lineageTag: 84087a2d-ee89-4144-9c57-1421c6348187
+		summarizeBy: none
+		sourceColumn: EnabledUnits
+
+	column AssignedUnits
+		dataType: int64
+		lineageTag: e6f04fb3-5774-4cac-b6c5-b1c10b457daa
+		summarizeBy: none
+		sourceColumn: AssignedUnits
+
+	column UnassignedUnits
+		dataType: int64
+		lineageTag: 1cdc788c-a934-4a68-afe5-178c619acf33
+		summarizeBy: none
+		sourceColumn: UnassignedUnits
+
+	column InactiveAssigned
+		dataType: int64
+		lineageTag: 59dc0236-a94c-4d8b-8007-6c1cd31aac94
+		summarizeBy: none
+		sourceColumn: InactiveAssigned
+
+	column DisabledAssigned
+		dataType: int64
+		lineageTag: 48689deb-11f4-47ea-9be8-667c3a297977
+		summarizeBy: none
+		sourceColumn: DisabledAssigned
+
+	column CopilotActiveUsers
+		dataType: int64
+		lineageTag: e1353aec-f5f2-4ea2-bebe-ee0f0e2874df
+		summarizeBy: none
+		sourceColumn: CopilotActiveUsers
+
+	column NewUnitPrice
+		dataType: double
+		lineageTag: 619affe6-7b2a-43f2-90be-fd30cfff1f23
+		summarizeBy: none
+		sourceColumn: NewUnitPrice
+
+	column AnnualWaste
+		dataType: double
+		lineageTag: 53180202-967a-40e6-8937-9d483016a8da
+		summarizeBy: none
+		sourceColumn: AnnualWaste
+
+	column LastSynced
+		dataType: dateTime
+		lineageTag: fef74429-20fc-4c09-8f91-586feb26cba6
+		summarizeBy: none
+		sourceColumn: LastSynced
+
+	partition LicenceSkus = m
+		mode: import
+		source =
+				let
+				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
+				    Items = Source{[Title = "LicenceSkus"]}[Items],
+				    Kept = Table.SelectColumns(Items, {"Title", "SkuId", "SkuPartNumber", "Category", "EnabledUnits", "AssignedUnits", "UnassignedUnits", "InactiveAssigned", "DisabledAssigned", "CopilotActiveUsers", "NewUnitPrice", "AnnualWaste", "LastSynced"}, MissingField.UseNull),
+				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"UnassignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"DisabledAssigned", Int64.Type}, {"CopilotActiveUsers", Int64.Type}, {"NewUnitPrice", type number}, {"AnnualWaste", type number}, {"LastSynced", type datetime}})
+				in
+				    Typed

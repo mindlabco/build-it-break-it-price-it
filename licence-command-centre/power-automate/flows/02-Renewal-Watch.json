@@ -1,0 +1,474 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_sharepointonline"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_office365"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_teams"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "lcc_SiteUrl (lcc_SiteUrl)": {
+          "type": "String",
+          "defaultValue": "https://contoso.sharepoint.com/sites/LicenceCommandCentre",
+          "metadata": {
+            "schemaName": "lcc_SiteUrl",
+            "description": "SharePoint site that holds the lists"
+          }
+        },
+        "lcc_EscalationEmail (lcc_EscalationEmail)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_EscalationEmail",
+            "description": "Gets an 'at risk' email when readiness < 60% inside 60 days"
+          }
+        },
+        "lcc_TeamsGroupId (lcc_TeamsGroupId)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_TeamsGroupId"
+          }
+        },
+        "lcc_TeamsChannelId (lcc_TeamsChannelId)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_TeamsChannelId"
+          }
+        }
+      },
+      "triggers": {
+        "Daily_at_7am": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "schedule": {
+              "hours": [
+                "7"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_Upcoming_Renewals": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "LicenceSubscriptions",
+              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and PriceMissing eq 0",
+              "$orderby": "DaysToRenewal asc",
+              "$top": 5000
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "Get_Checklist_Template": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "NegotiationChecklistTemplate",
+              "$orderby": "StepOrder asc",
+              "$top": 500
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Get_Upcoming_Renewals": [
+              "Succeeded"
+            ]
+          }
+        },
+        "For_each_Renewal": {
+          "type": "Foreach",
+          "foreach": "@body('Get_Upcoming_Renewals')?['value']",
+          "actions": {
+            "Get_Tasks": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                  "table": "NegotiationTasks",
+                  "$filter": "SubscriptionId eq '@{items('For_each_Renewal')?['SubscriptionId']}'",
+                  "$top": 500
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Create_Checklist_If_Missing": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@length(body('Get_Tasks')?['value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "For_each_Step": {
+                  "type": "Foreach",
+                  "foreach": "@body('Get_Checklist_Template')?['value']",
+                  "actions": {
+                    "Create_Task": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "PostItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                          "table": "NegotiationTasks",
+                          "item/Title": "@items('For_each_Step')?['Title']",
+                          "item/SubscriptionId": "@items('For_each_Renewal')?['SubscriptionId']",
+                          "item/SkuPartNumber": "@items('For_each_Renewal')?['SkuPartNumber']",
+                          "item/RenewalDate": "@items('For_each_Renewal')?['NextLifecycleDate']",
+                          "item/StepOrder": "@items('For_each_Step')?['StepOrder']",
+                          "item/Phase": "@items('For_each_Step')?['Phase']",
+                          "item/DueDate": "@addDays(items('For_each_Renewal')?['NextLifecycleDate'], mul(-1, int(items('For_each_Step')?['DueDaysBeforeRenewal'])))",
+                          "item/Weight": "@items('For_each_Step')?['Weight']",
+                          "item/TaskStatus/Value": "Not started",
+                          "item/OwnerEmail": "@items('For_each_Renewal')?['OwnerEmail']",
+                          "item/Guidance": "@items('For_each_Step')?['Guidance']"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Get_Tasks": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Refresh_Tasks": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                  "table": "NegotiationTasks",
+                  "$filter": "SubscriptionId eq '@{items('For_each_Renewal')?['SubscriptionId']}'",
+                  "$top": 500
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Create_Checklist_If_Missing": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Select_All_Weights": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Refresh_Tasks')?['value']",
+                "select": "@float(coalesce(item()?['Weight'], 0))"
+              },
+              "runAfter": {
+                "Refresh_Tasks": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Filter_Done": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Refresh_Tasks')?['value']",
+                "where": "@or(equals(item()?['TaskStatus']?['Value'], 'Done'), equals(item()?['TaskStatus']?['Value'], 'Not applicable'))"
+              },
+              "runAfter": {
+                "Select_All_Weights": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Select_Done_Weights": {
+              "type": "Select",
+              "inputs": {
+                "from": "@body('Filter_Done')",
+                "select": "@float(coalesce(item()?['Weight'], 0))"
+              },
+              "runAfter": {
+                "Filter_Done": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Filter_Overdue": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('Refresh_Tasks')?['value']",
+                "where": "@and(not(contains(createArray('Done','Not applicable'), item()?['TaskStatus']?['Value'])), less(ticks(item()?['DueDate']), ticks(utcNow())))"
+              },
+              "runAfter": {
+                "Select_Done_Weights": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_Readiness": {
+              "type": "Compose",
+              "inputs": "@if(equals(length(body('Select_All_Weights')), 0), 0, int(div(mul(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Done_Weights'), ','), if(empty(body('Select_Done_Weights')), '0', ''), ']}}'))), 'sum(/r/w)'), 100), xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_All_Weights'), ','), if(empty(body('Select_All_Weights')), '0', ''), ']}}'))), 'sum(/r/w)'))))",
+              "runAfter": {
+                "Filter_Overdue": [
+                  "Succeeded"
+                ]
+              },
+              "description": "Readiness % = weight of Done (or N/A) steps / total weight. xpath sum() is the standard trick for summing an array"
+            },
+            "Compose_Bucket": {
+              "type": "Compose",
+              "inputs": "@if(lessOrEquals(items('For_each_Renewal')?['DaysToRenewal'], 7), 7, if(lessOrEquals(items('For_each_Renewal')?['DaysToRenewal'], 30), 30, if(lessOrEquals(items('For_each_Renewal')?['DaysToRenewal'], 60), 60, if(lessOrEquals(items('For_each_Renewal')?['DaysToRenewal'], 90), 90, 180))))",
+              "runAfter": {
+                "Compose_Readiness": [
+                  "Succeeded"
+                ]
+              },
+              "description": "Alert windows 180/90/60/30/7. Using buckets means a missed run still alerts the next day"
+            },
+            "Update_Readiness": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "PatchItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                  "table": "LicenceSubscriptions",
+                  "id": "@items('For_each_Renewal')?['ID']",
+                  "item/Title": "@items('For_each_Renewal')?['Title']",
+                  "item/ReadinessScore": "@outputs('Compose_Readiness')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Compose_Bucket": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Alert_If_New_Window": {
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@items('For_each_Renewal')?['LastAlertDays']",
+                    "@outputs('Compose_Bucket')"
+                  ]
+                }
+              },
+              "actions": {
+                "Post_Card_To_Teams": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_teams",
+                      "operationId": "PostCardToConversation",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                    },
+                    "parameters": {
+                      "poster": "Flow bot",
+                      "location": "Channel",
+                      "body/recipient/groupId": "@parameters('lcc_TeamsGroupId (lcc_TeamsGroupId)')",
+                      "body/recipient/channelId": "@parameters('lcc_TeamsChannelId (lcc_TeamsChannelId)')",
+                      "body/messageBody": "{\n  \"type\": \"AdaptiveCard\",\n  \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\",\n  \"version\": \"1.4\",\n  \"body\": [\n    { \"type\": \"TextBlock\", \"text\": \"Licence renewal in @{items('For_each_Renewal')?['DaysToRenewal']} days\", \"weight\": \"Bolder\", \"size\": \"Large\", \"wrap\": true },\n    { \"type\": \"TextBlock\", \"text\": \"@{items('For_each_Renewal')?['Title']}\", \"size\": \"Medium\", \"wrap\": true, \"spacing\": \"None\" },\n    { \"type\": \"FactSet\", \"facts\": [\n      { \"title\": \"Renews\", \"value\": \"@{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')}\" },\n      { \"title\": \"Licences\", \"value\": \"@{items('For_each_Renewal')?['TotalLicences']}\" },\n      { \"title\": \"Cost today (yr)\", \"value\": \"$@{formatNumber(items('For_each_Renewal')?['AnnualCostNow'], 'N0')}\" },\n      { \"title\": \"Cost at renewal (yr)\", \"value\": \"$@{formatNumber(items('For_each_Renewal')?['AnnualCostAtRenewal'], 'N0')}\" },\n      { \"title\": \"Increase (yr)\", \"value\": \"$@{formatNumber(items('For_each_Renewal')?['RenewalImpact'], 'N0')}\" },\n      { \"title\": \"Readiness\", \"value\": \"@{outputs('Compose_Readiness')}%\" },\n      { \"title\": \"Overdue steps\", \"value\": \"@{length(body('Filter_Overdue'))}\" },\n      { \"title\": \"Owner\", \"value\": \"@{coalesce(items('For_each_Renewal')?['OwnerEmail'], 'Not set - add one in Contracts')}\" }\n    ]},\n    { \"type\": \"TextBlock\", \"text\": \"Next: open NegotiationTasks and work the checklist. Under NCE you can only reduce seats at renewal.\", \"wrap\": true, \"isSubtle\": true }\n  ]\n}\n"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "Email_Owner": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@{coalesce(items('For_each_Renewal')?['OwnerEmail'], parameters('lcc_EscalationEmail (lcc_EscalationEmail)'))}",
+                      "emailMessage/Subject": "Renewal in @{items('For_each_Renewal')?['DaysToRenewal']} days: @{items('For_each_Renewal')?['Title']} - readiness @{outputs('Compose_Readiness')}%",
+                      "emailMessage/Body": "<p><b>@{items('For_each_Renewal')?['Title']}</b> renews on @{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')} (@{items('For_each_Renewal')?['DaysToRenewal']} days).</p><table border='1' cellpadding='6' style='border-collapse:collapse'><tr><td>Licences</td><td>@{items('For_each_Renewal')?['TotalLicences']}</td></tr><tr><td>Annual cost today</td><td>$@{formatNumber(items('For_each_Renewal')?['AnnualCostNow'], 'N0')}</td></tr><tr><td>Annual cost at renewal</td><td>$@{formatNumber(items('For_each_Renewal')?['AnnualCostAtRenewal'], 'N0')}</td></tr><tr><td>Increase</td><td>$@{formatNumber(items('For_each_Renewal')?['RenewalImpact'], 'N0')}</td></tr><tr><td>Negotiation readiness</td><td>@{outputs('Compose_Readiness')}%</td></tr><tr><td>Overdue checklist steps</td><td>@{length(body('Filter_Overdue'))}</td></tr></table><p>Open the NegotiationTasks list to tick off steps. The dashboard shows the right-sized cost.</p>",
+                      "emailMessage/Importance": "@{if(lessOrEquals(outputs('Compose_Bucket'), 30), 'High', 'Normal')}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Post_Card_To_Teams": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut",
+                      "Skipped"
+                    ]
+                  }
+                },
+                "Escalate_If_At_Risk": {
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "lessOrEquals": [
+                          "@outputs('Compose_Bucket')",
+                          60
+                        ]
+                      },
+                      {
+                        "less": [
+                          "@outputs('Compose_Readiness')",
+                          60
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Email_Escalation": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@parameters('lcc_EscalationEmail (lcc_EscalationEmail)')",
+                          "emailMessage/Subject": "AT RISK: @{items('For_each_Renewal')?['Title']} renews in @{items('For_each_Renewal')?['DaysToRenewal']} days at @{outputs('Compose_Readiness')}% readiness",
+                          "emailMessage/Body": "<p>This renewal is inside 60 days and less than 60% of the negotiation checklist is done. @{length(body('Filter_Overdue'))} steps are overdue. Owner: @{items('For_each_Renewal')?['OwnerEmail']}.</p>",
+                          "emailMessage/Importance": "High"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Email_Owner": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Record_Alert_Window": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PatchItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                      "table": "LicenceSubscriptions",
+                      "id": "@items('For_each_Renewal')?['ID']",
+                      "item/Title": "@items('For_each_Renewal')?['Title']",
+                      "item/LastAlertDays": "@outputs('Compose_Bucket')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Escalate_If_At_Risk": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Update_Readiness": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Get_Checklist_Template": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 5
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

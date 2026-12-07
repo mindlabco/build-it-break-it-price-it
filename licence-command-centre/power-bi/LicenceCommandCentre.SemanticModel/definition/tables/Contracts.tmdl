@@ -1,0 +1,67 @@
+table Contracts
+	lineageTag: 68263545-3a4d-4fbe-9522-a52ddea74739
+
+	column Title
+		dataType: string
+		lineageTag: 2f44bf59-8729-427d-be09-eeee1e5db81f
+		summarizeBy: none
+		sourceColumn: Title
+
+	column SkuPartNumber
+		dataType: string
+		lineageTag: 8ffe6d51-a96c-4ef3-9ca1-35322c1eb9ac
+		summarizeBy: none
+		sourceColumn: SkuPartNumber
+
+	column Agreement
+		dataType: string
+		lineageTag: 23a3c330-372a-4fe0-8113-ba6dcab72964
+		summarizeBy: none
+		sourceColumn: Agreement
+
+	column Partner
+		dataType: string
+		lineageTag: 94b53a7e-7e59-4d03-83d6-fd9dacc8c306
+		summarizeBy: none
+		sourceColumn: Partner
+
+	column TermMonths
+		dataType: int64
+		lineageTag: 77edc2b7-77d0-4868-8bd1-190d4530896b
+		summarizeBy: none
+		sourceColumn: TermMonths
+
+	column BillingFrequency
+		dataType: string
+		lineageTag: 68b34371-d920-4de1-9060-dc8f1281a000
+		summarizeBy: none
+		sourceColumn: BillingFrequency
+
+	column NegotiatedDiscountPct
+		dataType: double
+		lineageTag: eb50756e-b207-4a4c-a9ad-aaaa528a7e87
+		summarizeBy: none
+		sourceColumn: NegotiatedDiscountPct
+
+	column NoticeDays
+		dataType: int64
+		lineageTag: 27ba18a2-4d6e-495b-8298-c1c901b03bc6
+		summarizeBy: none
+		sourceColumn: NoticeDays
+
+	column OwnerEmail
+		dataType: string
+		lineageTag: fe86b707-7290-418b-ab64-12c90de89be0
+		summarizeBy: none
+		sourceColumn: OwnerEmail
+
+	partition Contracts = m
+		mode: import
+		source =
+				let
+				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
+				    Items = Source{[Title = "Contracts"]}[Items],
+				    Kept = Table.SelectColumns(Items, {"Title", "SkuPartNumber", "Agreement", "Partner", "TermMonths", "BillingFrequency", "NegotiatedDiscountPct", "NoticeDays", "OwnerEmail"}, MissingField.UseNull),
+				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SkuPartNumber", type text}, {"Agreement", type text}, {"Partner", type text}, {"TermMonths", Int64.Type}, {"BillingFrequency", type text}, {"NegotiatedDiscountPct", type number}, {"NoticeDays", Int64.Type}, {"OwnerEmail", type text}})
+				in
+				    Typed

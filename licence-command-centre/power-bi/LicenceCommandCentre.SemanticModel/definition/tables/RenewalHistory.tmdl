@@ -1,0 +1,53 @@
+table RenewalHistory
+	lineageTag: 2f50e3b4-5184-4158-a300-1e9f38ab4591
+
+	measure 'Waste Trend' = SUM ( RenewalHistory[AnnualWaste] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: fcd3743c-875e-48e0-b060-45e26555d5f6
+
+	column SnapshotDate
+		dataType: dateTime
+		lineageTag: 28aa6272-5d0e-421d-ae97-8bf75282bd93
+		summarizeBy: none
+		sourceColumn: SnapshotDate
+
+	column SkuPartNumber
+		dataType: string
+		lineageTag: 6d601fba-0507-4ead-8be5-fac83a3430ad
+		summarizeBy: none
+		sourceColumn: SkuPartNumber
+
+	column EnabledUnits
+		dataType: int64
+		lineageTag: 7c5c395c-6e4e-4c1e-b900-7fc0f2264092
+		summarizeBy: none
+		sourceColumn: EnabledUnits
+
+	column AssignedUnits
+		dataType: int64
+		lineageTag: 1f8aea37-3db0-4403-b9d9-19cd4181f10c
+		summarizeBy: none
+		sourceColumn: AssignedUnits
+
+	column InactiveAssigned
+		dataType: int64
+		lineageTag: 4cdca6c4-0458-4829-a14c-d3b4e27e6f68
+		summarizeBy: none
+		sourceColumn: InactiveAssigned
+
+	column AnnualWaste
+		dataType: double
+		lineageTag: a7ee7974-f850-45e7-997f-7a80b7081ad8
+		summarizeBy: none
+		sourceColumn: AnnualWaste
+
+	partition RenewalHistory = m
+		mode: import
+		source =
+				let
+				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
+				    Items = Source{[Title = "RenewalHistory"]}[Items],
+				    Kept = Table.SelectColumns(Items, {"SnapshotDate", "SkuPartNumber", "EnabledUnits", "AssignedUnits", "InactiveAssigned", "AnnualWaste"}, MissingField.UseNull),
+				    Typed = Table.TransformColumnTypes(Kept, {{"SnapshotDate", type datetime}, {"SkuPartNumber", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"AnnualWaste", type number}})
+				in
+				    Typed

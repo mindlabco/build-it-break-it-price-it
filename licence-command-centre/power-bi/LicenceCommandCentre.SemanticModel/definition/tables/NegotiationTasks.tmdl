@@ -1,0 +1,81 @@
+table NegotiationTasks
+	lineageTag: 78bf14a0-4c5b-484c-9183-7bbf3aac5bab
+
+	measure 'Overdue Steps' = CALCULATE ( COUNTROWS ( NegotiationTasks ), NOT NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" }, NegotiationTasks[DueDate] < NOW () )
+		formatString: 0
+		lineageTag: ac0f7367-6dee-4756-a4ec-d44341365d10
+
+	measure 'Steps Done %' = DIVIDE ( CALCULATE ( SUM ( NegotiationTasks[Weight] ), NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" } ), SUM ( NegotiationTasks[Weight] ) )
+		formatString: 0%
+		lineageTag: 2d01429d-e255-4735-8e33-09ab7a5fb575
+
+	column Title
+		dataType: string
+		lineageTag: c23f066c-634b-4a33-b60a-d140dade1431
+		summarizeBy: none
+		sourceColumn: Title
+
+	column SubscriptionId
+		dataType: string
+		lineageTag: 26d6b85a-6160-4ef2-9e2d-6fe6d02bb034
+		summarizeBy: none
+		sourceColumn: SubscriptionId
+
+	column SkuPartNumber
+		dataType: string
+		lineageTag: a16f40b9-ec12-46f2-afe8-bf79180124ae
+		summarizeBy: none
+		sourceColumn: SkuPartNumber
+
+	column RenewalDate
+		dataType: dateTime
+		lineageTag: cc20d973-74e0-4ca1-badb-2c64c35d2dfa
+		summarizeBy: none
+		sourceColumn: RenewalDate
+
+	column StepOrder
+		dataType: int64
+		lineageTag: e348d2e6-2705-47f4-83d1-5d0b40201b15
+		summarizeBy: none
+		sourceColumn: StepOrder
+
+	column Phase
+		dataType: string
+		lineageTag: b42a1fba-513f-49ff-9cc0-f420dec2dce3
+		summarizeBy: none
+		sourceColumn: Phase
+
+	column DueDate
+		dataType: dateTime
+		lineageTag: 06ca7f9b-bc1f-4cde-8a9e-fb2e1a22383d
+		summarizeBy: none
+		sourceColumn: DueDate
+
+	column Weight
+		dataType: double
+		lineageTag: 7b2cbf31-8e6a-4587-876e-4bfaa9a8dc00
+		summarizeBy: none
+		sourceColumn: Weight
+
+	column TaskStatus
+		dataType: string
+		lineageTag: e0faae20-c26d-4950-a705-84ca1d7f1f24
+		summarizeBy: none
+		sourceColumn: TaskStatus
+
+	column OwnerEmail
+		dataType: string
+		lineageTag: 9926ec56-97c1-43cb-8453-2c14807c9919
+		summarizeBy: none
+		sourceColumn: OwnerEmail
+
+	partition NegotiationTasks = m
+		mode: import
+		source =
+				let
+				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
+				    Items = Source{[Title = "NegotiationTasks"]}[Items],
+				    Kept = Table.SelectColumns(Items, {"Title", "SubscriptionId", "SkuPartNumber", "RenewalDate", "StepOrder", "Phase", "DueDate", "Weight", "TaskStatus", "OwnerEmail"}, MissingField.UseNull),
+				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SubscriptionId", type text}, {"SkuPartNumber", type text}, {"RenewalDate", type datetime}, {"StepOrder", Int64.Type}, {"Phase", type text}, {"DueDate", type datetime}, {"Weight", type number}, {"TaskStatus", type text}, {"OwnerEmail", type text}})
+				in
+				    Typed

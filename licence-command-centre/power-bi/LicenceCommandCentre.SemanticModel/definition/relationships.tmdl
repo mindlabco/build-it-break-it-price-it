@@ -1,0 +1,15 @@
+relationship b530bd8a-00c4-44fd-9035-bbcd889a33ca
+	fromColumn: LicenceSubscriptions.SkuPartNumber
+	toColumn: LicenceSkus.SkuPartNumber
+
+relationship 41d44ec3-53c2-4852-812a-5ea281536eae
+	fromColumn: NegotiationTasks.SubscriptionId
+	toColumn: LicenceSubscriptions.SubscriptionId
+
+relationship cd7d57d2-df2d-4ee6-91f4-4733b9c5d2b1
+	fromColumn: RenewalHistory.SkuPartNumber
+	toColumn: LicenceSkus.SkuPartNumber
+
+relationship ed2c7bb3-029a-48ba-bd53-93d167e2c5ea
+	fromColumn: Contracts.SkuPartNumber
+	toColumn: LicenceSkus.SkuPartNumber

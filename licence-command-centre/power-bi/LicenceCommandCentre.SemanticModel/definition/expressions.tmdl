@@ -1,0 +1,4 @@
+expression SiteUrl = "https://contoso.sharepoint.com/sites/LicenceCommandCentre" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: e206e633-24c7-449b-821d-d2d5377a93ea
+
+	annotation PBI_ResultType = Text

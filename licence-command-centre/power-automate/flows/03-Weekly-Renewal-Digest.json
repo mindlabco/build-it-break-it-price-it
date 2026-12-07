@@ -1,0 +1,217 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_sharepointonline"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_office365"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "lcc_SiteUrl (lcc_SiteUrl)": {
+          "type": "String",
+          "defaultValue": "https://contoso.sharepoint.com/sites/LicenceCommandCentre",
+          "metadata": {
+            "schemaName": "lcc_SiteUrl",
+            "description": "SharePoint site that holds the lists"
+          }
+        },
+        "lcc_EscalationEmail (lcc_EscalationEmail)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_EscalationEmail",
+            "description": "Gets an 'at risk' email when readiness < 60% inside 60 days"
+          }
+        },
+        "lcc_TeamsGroupId (lcc_TeamsGroupId)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_TeamsGroupId"
+          }
+        },
+        "lcc_TeamsChannelId (lcc_TeamsChannelId)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_TeamsChannelId"
+          }
+        },
+        "lcc_DigestRecipients (lcc_DigestRecipients)": {
+          "type": "String",
+          "defaultValue": "",
+          "metadata": {
+            "schemaName": "lcc_DigestRecipients",
+            "description": "Semicolon-separated emails"
+          }
+        }
+      },
+      "triggers": {
+        "Mondays_at_7_30am": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Week",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "schedule": {
+              "weekDays": [
+                "Monday"
+              ],
+              "hours": [
+                "7"
+              ],
+              "minutes": [
+                30
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_Next_180_Days": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "LicenceSubscriptions",
+              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180",
+              "$orderby": "DaysToRenewal asc",
+              "$top": 5000
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "Get_Skus": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "LicenceSkus",
+              "$top": 5000
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Get_Next_180_Days": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Select_Rows": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Next_180_Days')?['value']",
+            "select": {
+              "Licence": "@item()?['Title']",
+              "Renews": "@formatDateTime(item()?['NextLifecycleDate'], 'dd MMM yyyy')",
+              "Days": "@item()?['DaysToRenewal']",
+              "Seats": "@item()?['TotalLicences']",
+              "Cost today": "@formatNumber(item()?['AnnualCostNow'], 'C0', 'en-US')",
+              "Cost at renewal": "@formatNumber(item()?['AnnualCostAtRenewal'], 'C0', 'en-US')",
+              "Readiness": "@concat(string(coalesce(item()?['ReadinessScore'], 0)), '%')"
+            }
+          },
+          "runAfter": {
+            "Get_Skus": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Create_Table": {
+          "type": "Table",
+          "inputs": {
+            "from": "@body('Select_Rows')",
+            "format": "HTML"
+          },
+          "runAfter": {
+            "Select_Rows": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Select_Impact": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Next_180_Days')?['value']",
+            "select": "@float(coalesce(item()?['RenewalImpact'], 0))"
+          },
+          "runAfter": {
+            "Create_Table": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Select_Waste": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Skus')?['value']",
+            "select": "@float(coalesce(item()?['AnnualWaste'], 0))"
+          },
+          "runAfter": {
+            "Select_Impact": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Send_Digest": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_office365",
+              "operationId": "SendEmailV2",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+            },
+            "parameters": {
+              "emailMessage/To": "@parameters('lcc_DigestRecipients (lcc_DigestRecipients)')",
+              "emailMessage/Subject": "Licence renewals - next 180 days (@{length(body('Get_Next_180_Days')?['value'])} renewals)",
+              "emailMessage/Body": "<h3>Licence renewals in the next 180 days</h3><p>Price increase at these renewals: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Impact'), ','), if(empty(body('Select_Impact')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.<br/>Unused and inactive seats across the tenant: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Waste'), ','), if(empty(body('Select_Waste')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.</p>@{body('Create_Table')}<p>Open the Power BI dashboard for the right-sized renewal cost.</p>"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Select_Waste": [
+              "Succeeded"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

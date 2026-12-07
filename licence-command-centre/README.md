@@ -46,6 +46,16 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
 `data/PriceList.csv` holds USD list prices per user per month on annual billing, from Microsoft's July 2026 pricing announcement. Rows marked `VerifyPartNumber = Yes` have a SKU part number I could not confirm. The flow flags any subscription it can't price (`PriceMissing`), so check those against your tenant. List prices are not what you pay: put your real price or discount in the `Contracts` list.
 
+## Keep your data private
+
+The repo holds no tenant data: the lists, prices and contracts here are examples. Your real data stays in your SharePoint site and your Power BI workspace.
+
+- Never commit a `.pbix` file or the PBIP `cache.abf`. They contain your data. The `.gitignore` blocks both.
+- Never use **Publish to web** for this report. It makes the report public on the internet.
+- Share the report as a **Power BI app** to a security group, with Build permission and export turned off.
+- Keep the SharePoint site private. Viewers only need access to the app.
+- Screenshots or demos: use a dev tenant with made-up users. The lists store counts per SKU, not user names, but owner emails appear in Contracts and NegotiationTasks.
+
 ## Credits
 
 Tony Redmond's free [Microsoft 365 Licensing Report](https://office365itpros.com/2024/02/14/microsoft-365-licensing-report/) PowerShell script pioneered per-user licence cost reporting. This project builds on the same Graph data and turns it into a scheduled Power Platform solution with renewals and negotiation.

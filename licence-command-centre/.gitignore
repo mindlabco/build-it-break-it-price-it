@@ -1,0 +1,8 @@
+# Never commit tenant data
+*.pbix
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+exports/
+*-export.csv
+*.secret
+.env

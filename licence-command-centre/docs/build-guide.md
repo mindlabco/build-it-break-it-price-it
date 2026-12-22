@@ -40,7 +40,7 @@ The JSON files in `power-automate/flows/` are full workflow definitions. Every a
 | Flow | Schedule | What it does |
 |---|---|---|
 | 01 Nightly Licence Sync | 02:00 daily | Graph: subscriptions, SKUs, inactive and disabled users, Copilot usage. Calculates prices and waste and upserts LicenceSkus and LicenceSubscriptions. Logs RenewalHistory. |
-| 02 Renewal Watch | 07:00 daily | For renewals within 180 days: creates the checklist, calculates readiness and, on entering the 180/90/60/30/7-day window, posts a Teams card and emails the owner. Escalates if readiness is below 60% inside 60 days. |
+| 02 Renewal Watch | 07:00 daily | For renewals within 180 days: creates a checklist for this renewal, calculates readiness and, on entering the 180/90/60/30/7-day window, posts a Teams card and emails the owner. Escalates if readiness is below 60% inside 60 days. Subscriptions with no price get alerts but no checklist. |
 | 03 Weekly Renewal Digest | Monday 07:30 | One email with every renewal in the next 180 days, the total price increase and the total waste. |
 
 Expressions worth explaining on camera:
@@ -53,11 +53,11 @@ Expressions worth explaining on camera:
 
 1. Open `power-bi/LicenceCommandCentre.pbip` in Power BI Desktop. Turn on **File › Options › Preview features › Power BI Project (.pbip) save option** if asked.
 2. Set the **SiteUrl** parameter and sign in to SharePoint with your organisational account.
-3. The model, relationships and measures are ready. Build the six report pages listed in the solution design, then publish and schedule a refresh at 04:00.
+3. The model, 26 measures and six report pages are ready. Check that each page loads, then publish and schedule a refresh at 04:00.
 
 ## 6. First run
 
 1. Run flow 01 manually.
-2. Filter LicenceSubscriptions on `PriceMissing = Yes` and add those SKUs to PriceList.
+2. Filter LicenceSubscriptions on `PriceMissing = Yes` and add those SKUs to PriceList. For free products, set `Category` to `Free` so they don't trigger alerts.
 3. Fill in Contracts for your main SKUs, with at least the owner and any negotiated discount.
 4. Run flow 02 manually and check the Teams card.

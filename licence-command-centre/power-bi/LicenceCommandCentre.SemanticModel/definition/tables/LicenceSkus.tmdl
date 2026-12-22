@@ -13,6 +13,10 @@ table LicenceSkus
 		formatString: #,0
 		lineageTag: bc72c28d-a6fe-46be-9a15-361bf79c68e3
 
+	measure 'Seats Active' = [Seats Assigned] - [Seats Inactive]
+		formatString: #,0
+		lineageTag: be98e09d-df20-4f35-bbc1-90ff7e8bc9d6
+
 	measure 'Seats Inactive' = SUM ( LicenceSkus[InactiveAssigned] )
 		formatString: #,0
 		lineageTag: aca94394-6bcb-45a5-925a-0c1264b9e10b

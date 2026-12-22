@@ -7,6 +7,7 @@ table RenewalHistory
 
 	column SnapshotDate
 		dataType: dateTime
+		formatString: d mmm yyyy
 		lineageTag: 28aa6272-5d0e-421d-ae97-8bf75282bd93
 		summarizeBy: none
 		sourceColumn: SnapshotDate
@@ -41,6 +42,13 @@ table RenewalHistory
 		summarizeBy: none
 		sourceColumn: AnnualWaste
 
+	column SnapshotDay
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 68183a71-2f9d-4e9a-bc20-fcc1072ff645
+		summarizeBy: none
+		sourceColumn: SnapshotDay
+
 	partition RenewalHistory = m
 		mode: import
 		source =
@@ -48,6 +56,8 @@ table RenewalHistory
 				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
 				    Items = Source{[Title = "RenewalHistory"]}[Items],
 				    Kept = Table.SelectColumns(Items, {"SnapshotDate", "SkuPartNumber", "EnabledUnits", "AssignedUnits", "InactiveAssigned", "AnnualWaste"}, MissingField.UseNull),
-				    Typed = Table.TransformColumnTypes(Kept, {{"SnapshotDate", type datetime}, {"SkuPartNumber", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"AnnualWaste", type number}})
+				    Typed = Table.TransformColumnTypes(Kept, {{"SnapshotDate", type datetime}, {"SkuPartNumber", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"AnnualWaste", type number}}),
+				    WithDay = Table.AddColumn(Typed, "SnapshotDay", each if [SnapshotDate] = null then null else DateTime.Date([SnapshotDate]), type date),
+				    OnePerDay = Table.Distinct(WithDay, {"SnapshotDay", "SkuPartNumber"})
 				in
-				    Typed
+				    OnePerDay

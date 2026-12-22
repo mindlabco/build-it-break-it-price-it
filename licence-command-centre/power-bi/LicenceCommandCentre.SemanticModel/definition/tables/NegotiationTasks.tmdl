@@ -1,11 +1,11 @@
 table NegotiationTasks
 	lineageTag: 78bf14a0-4c5b-484c-9183-7bbf3aac5bab
 
-	measure 'Overdue Steps' = CALCULATE ( COUNTROWS ( NegotiationTasks ), NOT NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" }, NegotiationTasks[DueDate] < NOW () )
+	measure 'Overdue Steps' = CALCULATE ( COUNTROWS ( NegotiationTasks ), NOT NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" }, NegotiationTasks[DueDate] < NOW (), NegotiationTasks[RenewalDate] >= TODAY () )
 		formatString: 0
 		lineageTag: ac0f7367-6dee-4756-a4ec-d44341365d10
 
-	measure 'Steps Done %' = DIVIDE ( CALCULATE ( SUM ( NegotiationTasks[Weight] ), NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" } ), SUM ( NegotiationTasks[Weight] ) )
+	measure 'Steps Done %' = DIVIDE ( CALCULATE ( SUM ( NegotiationTasks[Weight] ), NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" }, NegotiationTasks[RenewalDate] >= TODAY () ), CALCULATE ( SUM ( NegotiationTasks[Weight] ), NegotiationTasks[RenewalDate] >= TODAY () ) )
 		formatString: 0%
 		lineageTag: 2d01429d-e255-4735-8e33-09ab7a5fb575
 
@@ -29,6 +29,7 @@ table NegotiationTasks
 
 	column RenewalDate
 		dataType: dateTime
+		formatString: d mmm yyyy
 		lineageTag: cc20d973-74e0-4ca1-badb-2c64c35d2dfa
 		summarizeBy: none
 		sourceColumn: RenewalDate
@@ -47,6 +48,7 @@ table NegotiationTasks
 
 	column DueDate
 		dataType: dateTime
+		formatString: d mmm yyyy
 		lineageTag: 06ca7f9b-bc1f-4cde-8a9e-fb2e1a22383d
 		summarizeBy: none
 		sourceColumn: DueDate

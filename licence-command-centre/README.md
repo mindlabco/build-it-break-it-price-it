@@ -6,7 +6,7 @@ A free Power Platform solution that pulls your Microsoft 365, Copilot and Power 
 
 Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
-> **Status: preview (December 2026).** Everything here is written and ready to build. I'm building it in my dev tenant for the video now. When that's done, the exported solution goes into `solution/` and any fixes land here. Try it in a dev or sandbox tenant first.
+> **Status: preview (December 2026).** Everything here is written and ready to build, but it hasn't been run in a live tenant yet. The flows pass a simulation with made-up data, and the report files pass Microsoft's published schemas. I'm building it in my dev tenant for the video now. When that's done, the exported solution goes into `solution/` and any fixes land here. Try it in a dev or sandbox tenant first.
 
 ## What's in the box
 
@@ -16,7 +16,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 | `entra/` | One PowerShell script that creates the read-only app registration for Microsoft Graph |
 | `power-automate/flows/` | Three cloud flows: nightly Graph sync, daily renewal watch, weekly digest |
 | `power-automate/cards/` | The Teams Adaptive Card the renewal watch posts |
-| `power-bi/` | Power BI project (PBIP): semantic model, relationships and 30 DAX measures |
+| `power-bi/` | Power BI project (PBIP): semantic model, 26 DAX measures and six report pages |
 | `data/` | July 2026 price list, 16-step negotiation checklist, contracts example |
 | `docs/` | Build guide and how the renewal-impact model works |
 
@@ -26,7 +26,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 2. **One package.** SharePoint lists, Power Automate and Power BI, all in this repo.
 3. **Renewal-impact model.** Every subscription gets today's cost, the cost at renewal at July 2026 list prices (less your discount, plus 5% if you pay monthly), and the difference.
 4. **Negotiation readiness built into the workflow.** Every renewal inside 180 days gets a 16-step checklist. Owners tick off steps and a weighted readiness score feeds the alerts. Under 60% inside 60 days, the flow escalates.
-5. **Copilot and Power Platform sit next to Microsoft 365.** Copilot seats against active Copilot users, plus Power Apps, Power Automate and Power BI licence costs.
+5. **Copilot and Power Platform sit next to Microsoft 365.** Copilot seats against people active in the last 30 days, plus Power Apps, Power Automate and Power BI licence costs.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
 ## Prices
 
-`data/PriceList.csv` holds USD list prices per user per month on annual billing, from Microsoft's July 2026 pricing announcement. Rows marked `VerifyPartNumber = Yes` have a SKU part number I could not confirm. The flow flags any subscription it can't price (`PriceMissing`), so check those against your tenant. List prices are not what you pay: put your real price or discount in the `Contracts` list.
+`data/PriceList.csv` holds USD list prices per user per month on annual billing, from Microsoft's July 2026 pricing announcement. Rows marked `VerifyPartNumber = Yes` have a SKU part number I could not confirm. The flow flags any subscription it can't price (`PriceMissing`). You still get its renewal alerts, marked "Price missing", but no checklist until you add a price. For free products, add a row with `Category` set to `Free` and they are left out of alerts and the digest. List prices are not what you pay: put your real price or discount in the `Contracts` list.
 
 ## Keep your data private
 
@@ -55,6 +55,16 @@ The repo holds no tenant data: the lists, prices and contracts here are examples
 - Share the report as a **Power BI app** to a security group, with Build permission and export turned off.
 - Keep the SharePoint site private. Viewers only need access to the app.
 - Screenshots or demos: use a dev tenant with made-up users. The lists store counts per SKU, not user names, but owner emails appear in Contracts and NegotiationTasks.
+
+## What changed (21 December 2026)
+
+- **Power BI:** all six report pages now have their visuals. They were empty before.
+- **Copilot usage:** moved from the beta Graph endpoint to version 1.0. Only people active in the last 30 days count as active.
+- **Checklist:** each renewal gets its own 16 steps. Before, a subscription that kept its ID would have reused last year's finished checklist.
+- **Missing prices:** subscriptions with no price now get alerts instead of being skipped.
+- **Nightly sync:** handles subscriptions that have no renewal date.
+
+If you already built the flows, rebuild the changed actions in all three.
 
 ## Credits
 

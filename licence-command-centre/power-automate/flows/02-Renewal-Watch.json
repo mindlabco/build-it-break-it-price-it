@@ -102,13 +102,14 @@
             "parameters": {
               "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
               "table": "LicenceSubscriptions",
-              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and PriceMissing eq 0",
+              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and Category ne 'Free'",
               "$orderby": "DaysToRenewal asc",
               "$top": 5000
             },
             "authentication": "@parameters('$authentication')"
           },
-          "runAfter": {}
+          "runAfter": {},
+          "description": "Includes subscriptions with no price, so an unknown SKU still gets an alert. Add free products to PriceList with Category = Free to leave them out"
         },
         "Get_Checklist_Template": {
           "type": "OpenApiConnection",
@@ -147,19 +148,32 @@
                 "parameters": {
                   "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
                   "table": "NegotiationTasks",
-                  "$filter": "SubscriptionId eq '@{items('For_each_Renewal')?['SubscriptionId']}'",
+                  "$filter": "SubscriptionId eq '@{items('For_each_Renewal')?['SubscriptionId']}' and RenewalDate ge '@{formatDateTime(addDays(items('For_each_Renewal')?['NextLifecycleDate'], -90), 'yyyy-MM-dd')}' and RenewalDate le '@{formatDateTime(addDays(items('For_each_Renewal')?['NextLifecycleDate'], 90), 'yyyy-MM-dd')}'",
                   "$top": 500
                 },
                 "authentication": "@parameters('$authentication')"
               },
-              "runAfter": {}
+              "runAfter": {},
+              "description": "Only this renewal's checklist. Tasks from an earlier renewal of the same subscription are ignored, so each term gets a fresh checklist. The 90 days either side allow for a renewal date that moves"
             },
             "Create_Checklist_If_Missing": {
               "type": "If",
               "expression": {
-                "equals": [
-                  "@length(body('Get_Tasks')?['value'])",
-                  0
+                "and": [
+                  {
+                    "equals": [
+                      "@length(body('Get_Tasks')?['value'])",
+                      0
+                    ]
+                  },
+                  {
+                    "not": {
+                      "equals": [
+                        "@items('For_each_Renewal')?['PriceMissing']",
+                        true
+                      ]
+                    }
+                  }
                 ]
               },
               "actions": {
@@ -205,7 +219,8 @@
                 "Get_Tasks": [
                   "Succeeded"
                 ]
-              }
+              },
+              "description": "Unpriced subscriptions get an alert but no checklist until they have a price"
             },
             "Refresh_Tasks": {
               "type": "OpenApiConnection",
@@ -218,7 +233,7 @@
                 "parameters": {
                   "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
                   "table": "NegotiationTasks",
-                  "$filter": "SubscriptionId eq '@{items('For_each_Renewal')?['SubscriptionId']}'",
+                  "$filter": "SubscriptionId eq '@{items('For_each_Renewal')?['SubscriptionId']}' and RenewalDate ge '@{formatDateTime(addDays(items('For_each_Renewal')?['NextLifecycleDate'], -90), 'yyyy-MM-dd')}' and RenewalDate le '@{formatDateTime(addDays(items('For_each_Renewal')?['NextLifecycleDate'], 90), 'yyyy-MM-dd')}'",
                   "$top": 500
                 },
                 "authentication": "@parameters('$authentication')"
@@ -344,7 +359,7 @@
                       "location": "Channel",
                       "body/recipient/groupId": "@parameters('lcc_TeamsGroupId (lcc_TeamsGroupId)')",
                       "body/recipient/channelId": "@parameters('lcc_TeamsChannelId (lcc_TeamsChannelId)')",
-                      "body/messageBody": "{\n  \"type\": \"AdaptiveCard\",\n  \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\",\n  \"version\": \"1.4\",\n  \"body\": [\n    { \"type\": \"TextBlock\", \"text\": \"Licence renewal in @{items('For_each_Renewal')?['DaysToRenewal']} days\", \"weight\": \"Bolder\", \"size\": \"Large\", \"wrap\": true },\n    { \"type\": \"TextBlock\", \"text\": \"@{items('For_each_Renewal')?['Title']}\", \"size\": \"Medium\", \"wrap\": true, \"spacing\": \"None\" },\n    { \"type\": \"FactSet\", \"facts\": [\n      { \"title\": \"Renews\", \"value\": \"@{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')}\" },\n      { \"title\": \"Licences\", \"value\": \"@{items('For_each_Renewal')?['TotalLicences']}\" },\n      { \"title\": \"Cost today (yr)\", \"value\": \"$@{formatNumber(items('For_each_Renewal')?['AnnualCostNow'], 'N0')}\" },\n      { \"title\": \"Cost at renewal (yr)\", \"value\": \"$@{formatNumber(items('For_each_Renewal')?['AnnualCostAtRenewal'], 'N0')}\" },\n      { \"title\": \"Increase (yr)\", \"value\": \"$@{formatNumber(items('For_each_Renewal')?['RenewalImpact'], 'N0')}\" },\n      { \"title\": \"Readiness\", \"value\": \"@{outputs('Compose_Readiness')}%\" },\n      { \"title\": \"Overdue steps\", \"value\": \"@{length(body('Filter_Overdue'))}\" },\n      { \"title\": \"Owner\", \"value\": \"@{coalesce(items('For_each_Renewal')?['OwnerEmail'], 'Not set - add one in Contracts')}\" }\n    ]},\n    { \"type\": \"TextBlock\", \"text\": \"Next: open NegotiationTasks and work the checklist. Under NCE you can only reduce seats at renewal.\", \"wrap\": true, \"isSubtle\": true }\n  ]\n}\n"
+                      "body/messageBody": "{\n  \"type\": \"AdaptiveCard\",\n  \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\",\n  \"version\": \"1.4\",\n  \"body\": [\n    { \"type\": \"TextBlock\", \"text\": \"Licence renewal in @{items('For_each_Renewal')?['DaysToRenewal']} days\", \"weight\": \"Bolder\", \"size\": \"Large\", \"wrap\": true },\n    { \"type\": \"TextBlock\", \"text\": \"@{items('For_each_Renewal')?['Title']}\", \"size\": \"Medium\", \"wrap\": true, \"spacing\": \"None\" },\n    { \"type\": \"FactSet\", \"facts\": [\n      { \"title\": \"Renews\", \"value\": \"@{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')}\" },\n      { \"title\": \"Licences\", \"value\": \"@{items('For_each_Renewal')?['TotalLicences']}\" },\n      { \"title\": \"Cost today (yr)\", \"value\": \"@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['AnnualCostNow'], 0), 'N0')))}\" },\n      { \"title\": \"Cost at renewal (yr)\", \"value\": \"@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['AnnualCostAtRenewal'], 0), 'N0')))}\" },\n      { \"title\": \"Increase (yr)\", \"value\": \"@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['RenewalImpact'], 0), 'N0')))}\" },\n      { \"title\": \"Readiness\", \"value\": \"@{outputs('Compose_Readiness')}%\" },\n      { \"title\": \"Overdue steps\", \"value\": \"@{length(body('Filter_Overdue'))}\" },\n      { \"title\": \"Owner\", \"value\": \"@{coalesce(items('For_each_Renewal')?['OwnerEmail'], 'Not set - add one in Contracts')}\" }\n    ]},\n    { \"type\": \"TextBlock\", \"text\": \"@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), concat('Next: add ', coalesce(items('For_each_Renewal')?['SkuPartNumber'], 'this SKU'), ' to PriceList. The checklist starts once it has a price. If the product is free, set its Category to Free.'), 'Next: open NegotiationTasks and work the checklist. Under NCE you can only reduce seats at renewal.')}\", \"wrap\": true, \"isSubtle\": true }\n  ]\n}\n"
                     },
                     "authentication": "@parameters('$authentication')"
                   },
@@ -361,7 +376,7 @@
                     "parameters": {
                       "emailMessage/To": "@{coalesce(items('For_each_Renewal')?['OwnerEmail'], parameters('lcc_EscalationEmail (lcc_EscalationEmail)'))}",
                       "emailMessage/Subject": "Renewal in @{items('For_each_Renewal')?['DaysToRenewal']} days: @{items('For_each_Renewal')?['Title']} - readiness @{outputs('Compose_Readiness')}%",
-                      "emailMessage/Body": "<p><b>@{items('For_each_Renewal')?['Title']}</b> renews on @{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')} (@{items('For_each_Renewal')?['DaysToRenewal']} days).</p><table border='1' cellpadding='6' style='border-collapse:collapse'><tr><td>Licences</td><td>@{items('For_each_Renewal')?['TotalLicences']}</td></tr><tr><td>Annual cost today</td><td>$@{formatNumber(items('For_each_Renewal')?['AnnualCostNow'], 'N0')}</td></tr><tr><td>Annual cost at renewal</td><td>$@{formatNumber(items('For_each_Renewal')?['AnnualCostAtRenewal'], 'N0')}</td></tr><tr><td>Increase</td><td>$@{formatNumber(items('For_each_Renewal')?['RenewalImpact'], 'N0')}</td></tr><tr><td>Negotiation readiness</td><td>@{outputs('Compose_Readiness')}%</td></tr><tr><td>Overdue checklist steps</td><td>@{length(body('Filter_Overdue'))}</td></tr></table><p>Open the NegotiationTasks list to tick off steps. The dashboard shows the right-sized cost.</p>",
+                      "emailMessage/Body": "<p><b>@{items('For_each_Renewal')?['Title']}</b> renews on @{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')} (@{items('For_each_Renewal')?['DaysToRenewal']} days).</p><table border='1' cellpadding='6' style='border-collapse:collapse'><tr><td>Licences</td><td>@{items('For_each_Renewal')?['TotalLicences']}</td></tr><tr><td>Annual cost today</td><td>@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['AnnualCostNow'], 0), 'N0')))}</td></tr><tr><td>Annual cost at renewal</td><td>@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['AnnualCostAtRenewal'], 0), 'N0')))}</td></tr><tr><td>Increase</td><td>@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['RenewalImpact'], 0), 'N0')))}</td></tr><tr><td>Negotiation readiness</td><td>@{outputs('Compose_Readiness')}%</td></tr><tr><td>Overdue checklist steps</td><td>@{length(body('Filter_Overdue'))}</td></tr></table><p>@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), concat('Next: add ', coalesce(items('For_each_Renewal')?['SkuPartNumber'], 'this SKU'), ' to PriceList. The checklist starts once it has a price. If the product is free, set its Category to Free.'), 'Open the NegotiationTasks list to tick off steps. The dashboard shows the right-sized cost.')}</p>",
                       "emailMessage/Importance": "@{if(lessOrEquals(outputs('Compose_Bucket'), 30), 'High', 'Normal')}"
                     },
                     "authentication": "@parameters('$authentication')"
@@ -390,6 +405,14 @@
                           "@outputs('Compose_Readiness')",
                           60
                         ]
+                      },
+                      {
+                        "not": {
+                          "equals": [
+                            "@items('For_each_Renewal')?['PriceMissing']",
+                            true
+                          ]
+                        }
                       }
                     ]
                   },

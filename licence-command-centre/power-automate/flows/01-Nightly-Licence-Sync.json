@@ -176,7 +176,7 @@
           "type": "Http",
           "inputs": {
             "method": "GET",
-            "uri": "https://graph.microsoft.com/beta/reports/getMicrosoft365CopilotUsageUserDetail(period='D30')?$format=application/json",
+            "uri": "https://graph.microsoft.com/v1.0/copilot/reports/getMicrosoft365CopilotUsageUserDetail(period='D28')?$format=application/json",
             "authentication": {
               "type": "ActiveDirectoryOAuth",
               "authority": "https://login.microsoftonline.com",
@@ -191,11 +191,11 @@
               "Succeeded"
             ]
           },
-          "description": "Beta endpoint. If it fails the flow carries on with 0 active Copilot users"
+          "description": "Version 1.0 Copilot usage report, last 28 days. If it fails the flow carries on with 0 active Copilot users"
         },
         "Compose_Copilot_Active": {
           "type": "Compose",
-          "inputs": "@if(equals(outputs('Get_Copilot_Usage')?['statusCode'], 200), length(body('Filter_Copilot_Active')), 0)",
+          "inputs": "@if(equals(actions('Filter_Copilot_Active')?['status'], 'Succeeded'), length(body('Filter_Copilot_Active')), 0)",
           "runAfter": {
             "Filter_Copilot_Active": [
               "Succeeded",
@@ -209,7 +209,7 @@
           "type": "Query",
           "inputs": {
             "from": "@coalesce(body('Get_Copilot_Usage')?['value'], json('[]'))",
-            "where": "@not(empty(item()?['lastActivityDate']))"
+            "where": "@greaterOrEquals(ticks(if(empty(item()?['lastActivityDate']), '2000-01-01', item()?['lastActivityDate'])), ticks(addDays(utcNow(), -30)))"
           },
           "runAfter": {
             "Get_Copilot_Usage": [
@@ -218,7 +218,8 @@
               "TimedOut",
               "Skipped"
             ]
-          }
+          },
+          "description": "Active = any Copilot activity in the last 30 days. The report lists every licensed user, so older dates must be dropped"
         },
         "Select_Inactive": {
           "type": "Select",
@@ -595,7 +596,7 @@
             },
             "Compose_Term_Start": {
               "type": "Compose",
-              "inputs": "@if(empty(outputs('Compose_Renewal')), utcNow(), addToTime(outputs('Compose_Renewal'), mul(-1, int(coalesce(outputs('Compose_Contract')?['TermMonths'], 12))), 'Month'))",
+              "inputs": "@if(empty(outputs('Compose_Renewal')), utcNow(), addToTime(if(empty(outputs('Compose_Renewal')), utcNow(), outputs('Compose_Renewal')), mul(-1, int(coalesce(outputs('Compose_Contract')?['TermMonths'], 12))), 'Month'))",
               "runAfter": {
                 "Compose_Renewal": [
                   "Succeeded"
@@ -634,7 +635,7 @@
             },
             "Compose_Days": {
               "type": "Compose",
-              "inputs": "@if(empty(outputs('Compose_Renewal')), -1, div(sub(ticks(outputs('Compose_Renewal')), ticks(utcNow())), 864000000000))",
+              "inputs": "@if(empty(outputs('Compose_Renewal')), -1, div(sub(ticks(if(empty(outputs('Compose_Renewal')), utcNow(), outputs('Compose_Renewal'))), ticks(utcNow())), 864000000000))",
               "runAfter": {
                 "Compose_Total": [
                   "Succeeded"

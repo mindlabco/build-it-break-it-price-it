@@ -83,6 +83,7 @@ table LicenceSubscriptions
 
 	column NextLifecycleDate
 		dataType: dateTime
+		formatString: d mmm yyyy
 		lineageTag: a8975269-855a-4fa3-a88d-4cefba32cf87
 		summarizeBy: none
 		sourceColumn: NextLifecycleDate
@@ -147,6 +148,13 @@ table LicenceSubscriptions
 		summarizeBy: none
 		sourceColumn: LastSynced
 
+	column RenewalMonth
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 378c6c7d-4339-4713-b748-b525f1f3cf9a
+		summarizeBy: none
+		sourceColumn: RenewalMonth
+
 	partition LicenceSubscriptions = m
 		mode: import
 		source =
@@ -154,6 +162,7 @@ table LicenceSubscriptions
 				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
 				    Items = Source{[Title = "LicenceSubscriptions"]}[Items],
 				    Kept = Table.SelectColumns(Items, {"Title", "SubscriptionId", "SkuId", "SkuPartNumber", "Category", "Status", "IsTrial", "TotalLicences", "NextLifecycleDate", "DaysToRenewal", "CurrentUnitPrice", "NewUnitPrice", "AnnualCostNow", "AnnualCostAtRenewal", "RenewalImpact", "PriceMissing", "ReadinessScore", "OwnerEmail", "LastSynced"}, MissingField.UseNull),
-				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SubscriptionId", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"Status", type text}, {"IsTrial", type logical}, {"TotalLicences", Int64.Type}, {"NextLifecycleDate", type datetime}, {"DaysToRenewal", Int64.Type}, {"CurrentUnitPrice", type number}, {"NewUnitPrice", type number}, {"AnnualCostNow", type number}, {"AnnualCostAtRenewal", type number}, {"RenewalImpact", type number}, {"PriceMissing", type logical}, {"ReadinessScore", type number}, {"OwnerEmail", type text}, {"LastSynced", type datetime}})
+				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SubscriptionId", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"Status", type text}, {"IsTrial", type logical}, {"TotalLicences", Int64.Type}, {"NextLifecycleDate", type datetime}, {"DaysToRenewal", Int64.Type}, {"CurrentUnitPrice", type number}, {"NewUnitPrice", type number}, {"AnnualCostNow", type number}, {"AnnualCostAtRenewal", type number}, {"RenewalImpact", type number}, {"PriceMissing", type logical}, {"ReadinessScore", type number}, {"OwnerEmail", type text}, {"LastSynced", type datetime}}),
+				    WithMonth = Table.AddColumn(Typed, "RenewalMonth", each if [NextLifecycleDate] = null then null else Date.StartOfMonth(DateTime.Date([NextLifecycleDate])), type date)
 				in
-				    Typed
+				    WithMonth

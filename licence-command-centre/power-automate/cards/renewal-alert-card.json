@@ -8,13 +8,13 @@
     { "type": "FactSet", "facts": [
       { "title": "Renews", "value": "@{formatDateTime(items('For_each_Renewal')?['NextLifecycleDate'], 'dd MMM yyyy')}" },
       { "title": "Licences", "value": "@{items('For_each_Renewal')?['TotalLicences']}" },
-      { "title": "Cost today (yr)", "value": "$@{formatNumber(items('For_each_Renewal')?['AnnualCostNow'], 'N0')}" },
-      { "title": "Cost at renewal (yr)", "value": "$@{formatNumber(items('For_each_Renewal')?['AnnualCostAtRenewal'], 'N0')}" },
-      { "title": "Increase (yr)", "value": "$@{formatNumber(items('For_each_Renewal')?['RenewalImpact'], 'N0')}" },
+      { "title": "Cost today (yr)", "value": "@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['AnnualCostNow'], 0), 'N0')))}" },
+      { "title": "Cost at renewal (yr)", "value": "@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['AnnualCostAtRenewal'], 0), 'N0')))}" },
+      { "title": "Increase (yr)", "value": "@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), 'Price missing', concat('$', formatNumber(coalesce(items('For_each_Renewal')?['RenewalImpact'], 0), 'N0')))}" },
       { "title": "Readiness", "value": "@{outputs('Compose_Readiness')}%" },
       { "title": "Overdue steps", "value": "@{length(body('Filter_Overdue'))}" },
       { "title": "Owner", "value": "@{coalesce(items('For_each_Renewal')?['OwnerEmail'], 'Not set - add one in Contracts')}" }
     ]},
-    { "type": "TextBlock", "text": "Next: open NegotiationTasks and work the checklist. Under NCE you can only reduce seats at renewal.", "wrap": true, "isSubtle": true }
+    { "type": "TextBlock", "text": "@{if(equals(items('For_each_Renewal')?['PriceMissing'], true), concat('Next: add ', coalesce(items('For_each_Renewal')?['SkuPartNumber'], 'this SKU'), ' to PriceList. The checklist starts once it has a price. If the product is free, set its Category to Free.'), 'Next: open NegotiationTasks and work the checklist. Under NCE you can only reduce seats at renewal.')}", "wrap": true, "isSubtle": true }
   ]
 }

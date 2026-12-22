@@ -104,7 +104,7 @@
             "parameters": {
               "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
               "table": "LicenceSubscriptions",
-              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180",
+              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and Category ne 'Free'",
               "$orderby": "DaysToRenewal asc",
               "$top": 5000
             },
@@ -142,8 +142,8 @@
               "Renews": "@formatDateTime(item()?['NextLifecycleDate'], 'dd MMM yyyy')",
               "Days": "@item()?['DaysToRenewal']",
               "Seats": "@item()?['TotalLicences']",
-              "Cost today": "@formatNumber(item()?['AnnualCostNow'], 'C0', 'en-US')",
-              "Cost at renewal": "@formatNumber(item()?['AnnualCostAtRenewal'], 'C0', 'en-US')",
+              "Cost today": "@if(equals(item()?['PriceMissing'], true), 'Price missing', formatNumber(coalesce(item()?['AnnualCostNow'], 0), 'C0', 'en-US'))",
+              "Cost at renewal": "@if(equals(item()?['PriceMissing'], true), 'Price missing', formatNumber(coalesce(item()?['AnnualCostAtRenewal'], 0), 'C0', 'en-US'))",
               "Readiness": "@concat(string(coalesce(item()?['ReadinessScore'], 0)), '%')"
             }
           },
@@ -169,7 +169,7 @@
           "type": "Select",
           "inputs": {
             "from": "@body('Get_Next_180_Days')?['value']",
-            "select": "@float(coalesce(item()?['RenewalImpact'], 0))"
+            "select": "@if(equals(item()?['PriceMissing'], true), 0, float(coalesce(item()?['RenewalImpact'], 0)))"
           },
           "runAfter": {
             "Create_Table": [

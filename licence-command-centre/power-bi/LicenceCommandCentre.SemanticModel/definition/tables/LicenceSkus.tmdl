@@ -53,7 +53,7 @@ table LicenceSkus
 		formatString: 0%
 		lineageTag: ae4dfebf-aa6e-41db-88bb-2d4c65823396
 
-	measure 'Copilot Idle Seat Cost' = CALCULATE ( MAX ( [Copilot Seats] - [Copilot Active Users], 0 ) * AVERAGE ( LicenceSkus[NewUnitPrice] ) * 12, LicenceSkus[Category] = "Copilot" )
+	measure 'Copilot Idle Seat Cost' = IF ( ISBLANK ( [Copilot Active Users] ), BLANK (), CALCULATE ( MAX ( [Copilot Seats] - [Copilot Active Users], 0 ) * AVERAGE ( LicenceSkus[NewUnitPrice] ) * 12, LicenceSkus[Category] = "Copilot" ) )
 		formatString: \$#,0;(\$#,0);\$#,0
 		lineageTag: 2cba1504-90fc-426f-9cbb-a528618fe46b
 

@@ -102,14 +102,14 @@
             "parameters": {
               "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
               "table": "LicenceSubscriptions",
-              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and Category ne 'Free'",
+              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and Category ne 'Free' and LastSynced ge '@{addDays(utcNow(), -3, 'yyyy-MM-dd')}'",
               "$orderby": "DaysToRenewal asc",
               "$top": 5000
             },
             "authentication": "@parameters('$authentication')"
           },
           "runAfter": {},
-          "description": "Includes subscriptions with no price, so an unknown SKU still gets an alert. Add free products to PriceList with Category = Free to leave them out"
+          "description": "Includes subscriptions with no price, so an unknown SKU still gets an alert. Add free products to PriceList with Category = Free to leave them out. Rows not seen by the nightly sync for 3 days (cancelled subscriptions) are ignored"
         },
         "Get_Checklist_Template": {
           "type": "OpenApiConnection",

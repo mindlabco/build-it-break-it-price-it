@@ -23,9 +23,23 @@ Microsoft Entra ID P2,AAD_PREMIUM_P2,Security & Identity,9.00,10.00,user/month,N
 Windows E3,WIN10_VDA_E3,Windows,6.63,7.63,user/month,No,+15%
 Windows E5,WIN10_VDA_E5,Windows,11.81,12.81,user/month,No,+8%
 Microsoft 365 Copilot,Microsoft_365_Copilot,Copilot,30.00,30.00,user/month,No,Copilot SKUs excluded from the July 2026 update
-Microsoft 365 Copilot Business,Microsoft_365_Copilot_Business,Copilot,21.00,21.00,user/month,Yes,Under 300 users; promo price 18.00 to 31 Dec 2026
+Microsoft 365 Copilot Business,MICROSOFT_365_COPILOT_FOR_BUSINESS,Copilot,21.00,21.00,user/month,No,Under 300 users; promo price 18.00 to 31 Dec 2026
 Copilot Studio capacity pack (25k credits),Copilot_Studio_Capacity_Pack,Copilot,200.00,200.00,pack/month,Yes,Prepaid credits; pooled tenant-wide
 Power BI Pro,POWER_BI_PRO,Power Platform,14.00,14.00,user/month,No,Check current list price
 Power BI Premium Per User,PBI_PREMIUM_PER_USER,Power Platform,24.00,24.00,user/month,No,Check current list price
 Power Apps Premium,POWERAPPS_PER_USER,Power Platform,20.00,20.00,user/month,No,Check current list price
 Power Automate Premium,POWERAUTOMATE_ATTENDED_RPA,Power Platform,15.00,15.00,user/month,No,Check current list price
+Microsoft 365 Business Premium (no Teams),Microsoft_365_ Business_ Premium_(no Teams),M365 Business,18.79,18.79,user/month,No,Unchanged in the July 2026 update. The spaces are part of the real part number
+Microsoft Teams Enterprise,Microsoft_Teams_Enterprise_New,M365 Enterprise,8.55,8.55,user/month,No,Standalone Teams excluded from the July 2026 update
+Power BI (free),POWER_BI_STANDARD,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Power Automate Free,FLOW_FREE,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Power Apps trial (viral),POWERAPPS_VIRAL,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Power Apps Developer,POWERAPPS_DEV,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Power Apps per app baseline,POWERAPPS_PER_APP_IW,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Power Pages trial for makers,Power_Pages_vTrial_for_Makers,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Copilot Studio trial (viral),CCIBOTS_PRIVPREV_VIRAL,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Dynamics 365 Sales Premium trial (viral),Dynamics_365_Sales_Premium_Viral_Trial,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Dynamics 365 Customer Voice (free),FORMS_PRO,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Business Central trial (viral),PROJECT_MADEIRA_PREVIEW_IW_SKU,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Microsoft Store for Business (free),WINDOWS_STORE,Free,0,0,user/month,No,Free or trial: no renewal alerts
+Teams domestic calling credits (free),MCOPSTNC,Free,0,0,user/month,No,Free or trial: no renewal alerts

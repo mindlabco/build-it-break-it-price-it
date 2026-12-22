@@ -6,7 +6,7 @@ A free Power Platform solution that pulls your Microsoft 365, Copilot and Power 
 
 Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
-> **Status: preview (December 2026).** Everything here is written and ready to build, but it hasn't been run in a live tenant yet. The flows pass a simulation with made-up data, and the report files pass Microsoft's published schemas. I'm building it in my dev tenant for the video now. When that's done, the exported solution goes into `solution/` and any fixes land here. Try it in a dev or sandbox tenant first.
+> **Status: preview (22 December 2026).** The SharePoint lists and all three flows have now run in a live tenant: the nightly sync, the Teams cards and emails, the 16-step checklist and the weekly digest all worked. It was a small tenant, so try it in a dev or sandbox tenant first. The Power BI report passes Microsoft's published schemas but is still being tested against live data.
 
 ## What's in the box
 
@@ -18,6 +18,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 | `power-automate/cards/` | The Teams Adaptive Card the renewal watch posts |
 | `power-bi/` | Power BI project (PBIP): semantic model, 26 DAX measures and six report pages |
 | `data/` | July 2026 price list, 16-step negotiation checklist, contracts example |
+| `solution/` | The three flows as one importable Power Platform solution |
 | `docs/` | Build guide and how the renewal-impact model works |
 
 ## What it does that others don't
@@ -32,7 +33,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
 1. Create a SharePoint site, then run `sharepoint/Deploy-LicenceCommandCentre.ps1`.
 2. Run `entra/New-LccAppRegistration.ps1` and store the secret in Azure Key Vault.
-3. Build the three flows from `power-automate/flows/` (see `docs/build-guide.md`) and set the environment variables.
+3. Import the zip in `solution/` and fill in the eight settings it asks for (see `docs/build-guide.md`).
 4. Run flow 01 once, then open `power-bi/LicenceCommandCentre.pbip` in Power BI Desktop and set the `SiteUrl` parameter.
 5. Fill in the `Contracts` list: owner, discount, billing frequency. Everything else fills itself.
 
@@ -56,6 +57,16 @@ The repo holds no tenant data: the lists, prices and contracts here are examples
 - Keep the SharePoint site private. Viewers only need access to the app.
 - Screenshots or demos: use a dev tenant with made-up users. The lists store counts per SKU, not user names, but owner emails appear in Contracts and NegotiationTasks.
 
+## What changed (22 December 2026, after the first live test)
+
+- **Importable solution:** no need to build the flows by hand.
+- **App secret:** read from Azure Key Vault through Dataverse. Flows can't use a secret environment variable directly.
+- **Copilot usage:** Graph rejected `$format=application/json` for this report and sent a download link for a CSV file instead. The flow now follows the link and reads the CSV. If the report can't be read, Copilot usage stays blank instead of showing a false 0.
+- **Copilot Business:** its real part number is `MICROSOFT_365_COPILOT_FOR_BUSINESS`. It is now priced and counted.
+- **Price list:** added Business Premium (no Teams), Teams Enterprise and 12 free or trial products.
+- **Monthly billing:** the 5% uplift is now applied. It was being missed.
+- **Cancelled subscriptions:** ignored once the nightly sync hasn't seen them for 3 days.
+
 ## What changed (21 December 2026)
 
 - **Power BI:** all six report pages now have their visuals. They were empty before.
@@ -64,7 +75,7 @@ The repo holds no tenant data: the lists, prices and contracts here are examples
 - **Missing prices:** subscriptions with no price now get alerts instead of being skipped.
 - **Nightly sync:** handles subscriptions that have no renewal date.
 
-If you already built the flows, rebuild the changed actions in all three.
+If you built the flows by hand, turn yours off and import the solution instead.
 
 ## Credits
 

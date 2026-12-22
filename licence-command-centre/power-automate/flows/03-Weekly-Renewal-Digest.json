@@ -40,28 +40,6 @@
             "description": "SharePoint site that holds the lists"
           }
         },
-        "lcc_EscalationEmail (lcc_EscalationEmail)": {
-          "type": "String",
-          "defaultValue": "",
-          "metadata": {
-            "schemaName": "lcc_EscalationEmail",
-            "description": "Gets an 'at risk' email when readiness < 60% inside 60 days"
-          }
-        },
-        "lcc_TeamsGroupId (lcc_TeamsGroupId)": {
-          "type": "String",
-          "defaultValue": "",
-          "metadata": {
-            "schemaName": "lcc_TeamsGroupId"
-          }
-        },
-        "lcc_TeamsChannelId (lcc_TeamsChannelId)": {
-          "type": "String",
-          "defaultValue": "",
-          "metadata": {
-            "schemaName": "lcc_TeamsChannelId"
-          }
-        },
         "lcc_DigestRecipients (lcc_DigestRecipients)": {
           "type": "String",
           "defaultValue": "",
@@ -104,13 +82,14 @@
             "parameters": {
               "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
               "table": "LicenceSubscriptions",
-              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and Category ne 'Free'",
+              "$filter": "DaysToRenewal ge 0 and DaysToRenewal le 180 and Category ne 'Free' and LastSynced ge '@{addDays(utcNow(), -3, 'yyyy-MM-dd')}'",
               "$orderby": "DaysToRenewal asc",
               "$top": 5000
             },
             "authentication": "@parameters('$authentication')"
           },
-          "runAfter": {}
+          "runAfter": {},
+          "description": "Rows not seen by the nightly sync for 3 days (cancelled subscriptions) are ignored"
         },
         "Get_Skus": {
           "type": "OpenApiConnection",
@@ -200,7 +179,8 @@
             "parameters": {
               "emailMessage/To": "@parameters('lcc_DigestRecipients (lcc_DigestRecipients)')",
               "emailMessage/Subject": "Licence renewals - next 180 days (@{length(body('Get_Next_180_Days')?['value'])} renewals)",
-              "emailMessage/Body": "<h3>Licence renewals in the next 180 days</h3><p>Price increase at these renewals: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Impact'), ','), if(empty(body('Select_Impact')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.<br/>Unused and inactive seats across the tenant: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Waste'), ','), if(empty(body('Select_Waste')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.</p>@{body('Create_Table')}<p>Open the Power BI dashboard for the right-sized renewal cost.</p>"
+              "emailMessage/Body": "<h3>Licence renewals in the next 180 days</h3><p>Price increase at these renewals: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Impact'), ','), if(empty(body('Select_Impact')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.<br/>Unused and inactive seats across the tenant: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Waste'), ','), if(empty(body('Select_Waste')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.</p>@{body('Create_Table')}<p>Open the Power BI dashboard for the right-sized renewal cost.</p>",
+              "emailMessage/Importance": "Normal"
             },
             "authentication": "@parameters('$authentication')"
           },

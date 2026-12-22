@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "LicenceCommandCentre"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "96f8c9dd-aaf7-4754-a55b-4f77accf3eb0"
+  }
+}

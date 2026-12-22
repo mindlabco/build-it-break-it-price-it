@@ -1,6 +1,6 @@
 # Build guide
 
-About 60–90 minutes the first time.
+About 45–60 minutes the first time.
 
 ## 1. SharePoint (10 min)
 
@@ -19,23 +19,32 @@ About 60–90 minutes the first time.
 ```
 Copy the tenant ID, client ID and secret. Put the secret in Azure Key Vault and never in the flow or in GitHub.
 
-## 3. Environment variables (5 min)
+Key Vault setup:
 
-In a Power Platform solution called **Licence Command Centre**, create these environment variables:
+1. Create a vault that uses **Azure role-based access control**.
+2. Give yourself **Key Vault Secrets Officer** and give **Dataverse** (application ID `00000007-0000-0000-c000-000000000000`) **Key Vault Secrets User**, both on that vault only.
+3. On the Azure subscription, open **Resource providers** and register **Microsoft.PowerPlatform**.
+4. Add the app secret to the vault as `lcc-client-secret`.
+
+## 3. Import the solution (10 min)
+
+In Power Apps, go to **Solutions › Import solution** and pick the zip in `solution/`. Choose your SharePoint, Teams, Outlook and Dataverse connections, then fill in these settings:
 
 | Schema name | Type | Value |
 |---|---|---|
 | lcc_SiteUrl | Text | Site URL from step 1 |
 | lcc_TenantId | Text | Tenant ID |
 | lcc_ClientId | Text | Client ID |
-| lcc_ClientSecret | Secret (Azure Key Vault) | Key Vault secret reference |
+| lcc_ClientSecret | Secret (Azure Key Vault) | `/subscriptions/<id>/resourceGroups/<name>/providers/Microsoft.KeyVault/vaults/<name>/secrets/lcc-client-secret` |
 | lcc_EscalationEmail | Text | Person who gets "at risk" emails |
 | lcc_TeamsGroupId / lcc_TeamsChannelId | Text | Team and channel for the cards |
 | lcc_DigestRecipients | Text | Emails for the Monday digest, separated by semicolons |
 
-## 4. Flows (30–45 min)
+## 4. Turn on the flows (5 min)
 
-The JSON files in `power-automate/flows/` are full workflow definitions. Every action, expression and connector call is in them. Build each flow in the solution action by action from the definition. That is also the on-camera part of the video. When all three work, export the solution and commit the zip to `solution/`.
+The flows arrive switched off. Turn on flow 01 and run it once, check the lists, then turn on 02 and 03. In flow 01, the step **Get Copilot Usage** always shows as failed with "Found": Graph is answering with a download link, and the next step follows it.
+
+The JSON files in `power-automate/flows/` are the same definitions, for reading or changing. After a change, run `python3 solution/build_solution.py` to rebuild the zip.
 
 | Flow | Schedule | What it does |
 |---|---|---|

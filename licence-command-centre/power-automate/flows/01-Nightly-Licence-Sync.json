@@ -9,6 +9,15 @@
         "api": {
           "name": "shared_sharepointonline"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lcc_shared_commondataserviceforapps"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -44,14 +53,6 @@
           "metadata": {
             "schemaName": "lcc_ClientId"
           }
-        },
-        "lcc_ClientSecret (lcc_ClientSecret)": {
-          "type": "SecureString",
-          "defaultValue": "",
-          "metadata": {
-            "schemaName": "lcc_ClientSecret",
-            "description": "Secret environment variable backed by Azure Key Vault"
-          }
         }
       },
       "triggers": {
@@ -79,6 +80,35 @@
           "runAfter": {},
           "description": "Users with no sign-in in the last 30 days count as inactive"
         },
+        "Get_App_Secret": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "PerformUnboundAction",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "actionName": "RetrieveEnvironmentVariableSecretValue",
+              "item/EnvironmentVariableName": "lcc_ClientSecret"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Compose_Cutoff": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs",
+                "outputs"
+              ]
+            }
+          },
+          "description": "Reads the app secret from Azure Key Vault through the secret environment variable. Inputs and outputs are hidden in run history"
+        },
         "Get_Subscriptions": {
           "type": "Http",
           "inputs": {
@@ -90,15 +120,22 @@
               "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
               "audience": "https://graph.microsoft.com",
               "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
-              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+              "secret": "@body('Get_App_Secret')?['EnvironmentVariableSecretValue']"
             }
           },
           "runAfter": {
-            "Compose_Cutoff": [
+            "Get_App_Secret": [
               "Succeeded"
             ]
           },
-          "description": "Renewal dates live from Graph (nextLifecycleDateTime)"
+          "description": "Renewal dates live from Graph (nextLifecycleDateTime)",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
         },
         "Get_SubscribedSkus": {
           "type": "Http",
@@ -111,7 +148,7 @@
               "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
               "audience": "https://graph.microsoft.com",
               "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
-              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+              "secret": "@body('Get_App_Secret')?['EnvironmentVariableSecretValue']"
             }
           },
           "runAfter": {
@@ -119,7 +156,14 @@
               "Succeeded"
             ]
           },
-          "description": "Purchased (prepaidUnits.enabled) and assigned (consumedUnits) seats per SKU"
+          "description": "Purchased (prepaidUnits.enabled) and assigned (consumedUnits) seats per SKU",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
         },
         "Get_Inactive_Users": {
           "type": "Http",
@@ -132,7 +176,7 @@
               "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
               "audience": "https://graph.microsoft.com",
               "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
-              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+              "secret": "@body('Get_App_Secret')?['EnvironmentVariableSecretValue']"
             }
           },
           "runAfter": {
@@ -143,6 +187,11 @@
           "runtimeConfiguration": {
             "paginationPolicy": {
               "minimumItemCount": 100000
+            },
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
             }
           },
           "description": "Needs AuditLog.Read.All and Entra ID P1"
@@ -158,7 +207,7 @@
               "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
               "audience": "https://graph.microsoft.com",
               "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
-              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+              "secret": "@body('Get_App_Secret')?['EnvironmentVariableSecretValue']"
             }
           },
           "runAfter": {
@@ -169,6 +218,11 @@
           "runtimeConfiguration": {
             "paginationPolicy": {
               "minimumItemCount": 100000
+            },
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
             }
           }
         },
@@ -176,14 +230,14 @@
           "type": "Http",
           "inputs": {
             "method": "GET",
-            "uri": "https://graph.microsoft.com/v1.0/copilot/reports/getMicrosoft365CopilotUsageUserDetail(period='D28')?$format=application/json",
+            "uri": "https://graph.microsoft.com/v1.0/copilot/reports/getMicrosoft365CopilotUsageUserDetail(period='D28')",
             "authentication": {
               "type": "ActiveDirectoryOAuth",
               "authority": "https://login.microsoftonline.com",
               "tenant": "@parameters('lcc_TenantId (lcc_TenantId)')",
               "audience": "https://graph.microsoft.com",
               "clientId": "@parameters('lcc_ClientId (lcc_ClientId)')",
-              "secret": "@parameters('lcc_ClientSecret (lcc_ClientSecret)')"
+              "secret": "@body('Get_App_Secret')?['EnvironmentVariableSecretValue']"
             }
           },
           "runAfter": {
@@ -191,11 +245,141 @@
               "Succeeded"
             ]
           },
-          "description": "Version 1.0 Copilot usage report, last 28 days. If it fails the flow carries on with 0 active Copilot users"
+          "description": "Asks for the Copilot usage report, last 28 days. Graph answers 302 Found with a short-lived download link, so this step shows as failed. That is expected: the next step follows the link",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs",
+                "outputs"
+              ]
+            }
+          }
+        },
+        "Download_Copilot_Report": {
+          "type": "Http",
+          "inputs": {
+            "method": "GET",
+            "uri": "@{outputs('Get_Copilot_Usage')?['headers']?['Location']}"
+          },
+          "runAfter": {
+            "Get_Copilot_Usage": [
+              "Succeeded",
+              "Failed"
+            ]
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs",
+                "outputs"
+              ]
+            }
+          },
+          "description": "Downloads the CSV. The link is already signed, so no token is sent. It holds user names, so inputs and outputs are hidden in run history"
+        },
+        "Decode_Copilot_Report": {
+          "type": "Compose",
+          "inputs": "@base64ToString(body('Download_Copilot_Report')?['$content'])",
+          "runAfter": {
+            "Download_Copilot_Report": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          },
+          "description": "Turns the downloaded file into text"
+        },
+        "Compose_Copilot_Csv": {
+          "type": "Compose",
+          "inputs": "@replace(replace(if(equals(actions('Decode_Copilot_Report')?['status'], 'Succeeded'), outputs('Decode_Copilot_Report'), string(coalesce(body('Download_Copilot_Report'), ''))), '\"', ''), decodeUriComponent('%0D'), '')",
+          "runAfter": {
+            "Decode_Copilot_Report": [
+              "Succeeded",
+              "Failed",
+              "TimedOut",
+              "Skipped"
+            ]
+          },
+          "description": "Plain CSV text without quotes",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
+        },
+        "Compose_Copilot_Date_Position": {
+          "type": "Compose",
+          "inputs": "@if(contains(outputs('Compose_Copilot_Csv'), ',Last Activity Date'), length(split(last(split(first(split(outputs('Compose_Copilot_Csv'), decodeUriComponent('%0A'))), ',Last Activity Date')), ',')), 0)",
+          "runAfter": {
+            "Compose_Copilot_Csv": [
+              "Succeeded"
+            ]
+          },
+          "description": "Which column holds Last Activity Date, counted from the right, so commas in display names don't shift it. 0 = column not found"
+        },
+        "Filter_Copilot_Rows": {
+          "type": "Query",
+          "inputs": {
+            "from": "@skip(split(outputs('Compose_Copilot_Csv'), decodeUriComponent('%0A')), 1)",
+            "where": "@contains(item(), ',')"
+          },
+          "runAfter": {
+            "Compose_Copilot_Date_Position": [
+              "Succeeded"
+            ]
+          },
+          "description": "Data rows only",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
+        },
+        "Select_Copilot_Dates": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Filter_Copilot_Rows')",
+            "select": "@split(item(), ',')[sub(length(split(item(), ',')), max(1, outputs('Compose_Copilot_Date_Position')))]"
+          },
+          "runAfter": {
+            "Filter_Copilot_Rows": [
+              "Succeeded"
+            ]
+          },
+          "description": "Last activity date of each licensed Copilot user",
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
+        },
+        "Filter_Copilot_Active": {
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Select_Copilot_Dates')",
+            "where": "@greaterOrEquals(ticks(if(empty(item()), '2000-01-01', item())), ticks(addDays(utcNow(), -30)))"
+          },
+          "runAfter": {
+            "Select_Copilot_Dates": [
+              "Succeeded"
+            ]
+          },
+          "description": "Active = any Copilot activity in the last 30 days"
         },
         "Compose_Copilot_Active": {
           "type": "Compose",
-          "inputs": "@if(equals(actions('Filter_Copilot_Active')?['status'], 'Succeeded'), length(body('Filter_Copilot_Active')), 0)",
+          "inputs": "@if(and(equals(actions('Filter_Copilot_Active')?['status'], 'Succeeded'), greater(outputs('Compose_Copilot_Date_Position'), 0)), length(body('Filter_Copilot_Active')), null)",
           "runAfter": {
             "Filter_Copilot_Active": [
               "Succeeded",
@@ -203,23 +387,8 @@
               "TimedOut",
               "Skipped"
             ]
-          }
-        },
-        "Filter_Copilot_Active": {
-          "type": "Query",
-          "inputs": {
-            "from": "@coalesce(body('Get_Copilot_Usage')?['value'], json('[]'))",
-            "where": "@greaterOrEquals(ticks(if(empty(item()?['lastActivityDate']), '2000-01-01', item()?['lastActivityDate'])), ticks(addDays(utcNow(), -30)))"
           },
-          "runAfter": {
-            "Get_Copilot_Usage": [
-              "Succeeded",
-              "Failed",
-              "TimedOut",
-              "Skipped"
-            ]
-          },
-          "description": "Active = any Copilot activity in the last 30 days. The report lists every licensed user, so older dates must be dropped"
+          "description": "Blank when the report could not be read, so the dashboard never shows a false 0"
         },
         "Select_Inactive": {
           "type": "Select",
@@ -433,7 +602,7 @@
                       "item/UnassignedUnits": "@outputs('Compose_Unassigned')",
                       "item/InactiveAssigned": "@outputs('Compose_Inactive')",
                       "item/DisabledAssigned": "@outputs('Compose_Disabled')",
-                      "item/CopilotActiveUsers": "@if(contains(items('For_each_SKU')?['skuPartNumber'], 'Copilot'), outputs('Compose_Copilot_Active'), null)",
+                      "item/CopilotActiveUsers": "@if(startsWith(toLower(items('For_each_SKU')?['skuPartNumber']), 'microsoft_365_copilot'), outputs('Compose_Copilot_Active'), null)",
                       "item/NewUnitPrice": "@outputs('Compose_Sku_Price')",
                       "item/AnnualWaste": "@outputs('Compose_Waste')",
                       "item/LastSynced": "@utcNow()"
@@ -466,7 +635,7 @@
                         "item/UnassignedUnits": "@outputs('Compose_Unassigned')",
                         "item/InactiveAssigned": "@outputs('Compose_Inactive')",
                         "item/DisabledAssigned": "@outputs('Compose_Disabled')",
-                        "item/CopilotActiveUsers": "@if(contains(items('For_each_SKU')?['skuPartNumber'], 'Copilot'), outputs('Compose_Copilot_Active'), null)",
+                        "item/CopilotActiveUsers": "@if(startsWith(toLower(items('For_each_SKU')?['skuPartNumber']), 'microsoft_365_copilot'), outputs('Compose_Copilot_Active'), null)",
                         "item/NewUnitPrice": "@outputs('Compose_Sku_Price')",
                         "item/AnnualWaste": "@outputs('Compose_Waste')",
                         "item/LastSynced": "@utcNow()"
@@ -616,7 +785,7 @@
             },
             "Compose_New_Unit": {
               "type": "Compose",
-              "inputs": "@mul(mul(outputs('Compose_Price_New'), sub(1, div(float(coalesce(outputs('Compose_Contract')?['NegotiatedDiscountPct'], 0)), 100))), if(equals(outputs('Compose_Contract')?['BillingFrequency'], 'Monthly'), 1.05, 1))",
+              "inputs": "@mul(mul(outputs('Compose_Price_New'), sub(1, div(float(coalesce(outputs('Compose_Contract')?['NegotiatedDiscountPct'], 0)), 100))), if(equals(outputs('Compose_Contract')?['BillingFrequency']?['Value'], 'Monthly'), 1.05, 1))",
               "runAfter": {
                 "Compose_Current_Unit": [
                   "Succeeded"

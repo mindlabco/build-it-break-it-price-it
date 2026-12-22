@@ -86,7 +86,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Active Copilot users'"
+                  "Value": "'In use'"
                 }
               }
             },
@@ -148,7 +148,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Last 28 to 30 days'"
+                  "Value": "'People active in the last 30 days'"
                 }
               }
             }

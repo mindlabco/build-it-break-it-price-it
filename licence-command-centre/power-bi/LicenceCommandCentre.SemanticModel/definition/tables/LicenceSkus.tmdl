@@ -45,6 +45,14 @@ table LicenceSkus
 		formatString: #,0
 		lineageTag: b4a3b086-5aad-4e7e-be89-73a5d580f35f
 
+	measure 'Copilot Owned' = CALCULATE ( [Seats Purchased], LicenceSkus[Category] = "Copilot" ) + 0
+		formatString: #,0
+		lineageTag: 60f53c70-1b20-4f8b-bdc3-9ac9fae9b379
+
+	measure 'Copilot Not Assigned' = CALCULATE ( [Seats Unassigned], LicenceSkus[Category] = "Copilot" ) + 0
+		formatString: #,0
+		lineageTag: 5946136c-4b82-4ad2-b374-6c1e3d59f35e
+
 	measure 'Copilot Active Users' = CALCULATE ( MAX ( LicenceSkus[CopilotActiveUsers] ), LicenceSkus[Category] = "Copilot" )
 		formatString: #,0
 		lineageTag: def44529-a3f6-4b95-91f1-2a95222cdd42

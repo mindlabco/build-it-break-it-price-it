@@ -23,11 +23,11 @@
                       "Entity": "LicenceSkus"
                     }
                   },
-                  "Property": "Copilot Idle Seat Cost"
+                  "Property": "Copilot Not Assigned"
                 }
               },
-              "queryRef": "LicenceSkus.Copilot Idle Seat Cost",
-              "nativeQueryRef": "Copilot Idle Seat Cost"
+              "queryRef": "LicenceSkus.Copilot Not Assigned",
+              "nativeQueryRef": "Copilot Not Assigned"
             }
           ]
         }
@@ -86,7 +86,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Idle Copilot seats'"
+                  "Value": "'Not assigned'"
                 }
               }
             },
@@ -148,7 +148,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cost a year'"
+                  "Value": "'Owned, but not given to anyone'"
                 }
               }
             }

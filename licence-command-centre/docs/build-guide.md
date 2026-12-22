@@ -64,7 +64,7 @@ Expressions worth explaining on camera:
 2. Set the **SiteUrl** parameter and sign in to SharePoint with your organisational account.
 3. No Windows PC? Copy `power-bi/` to a private Git repo and connect a Premium Per User or Fabric workspace to it under **Workspace settings › Git integration**.
 4. Free products, expired subscriptions and subscriptions the sync no longer sees are left out of the report.
-5. The model, 26 measures and six report pages are ready. Check that each page loads, then publish and schedule a refresh at 04:00.
+5. The model, 28 measures and six report pages are ready. Check that each page loads, then publish and schedule a refresh at 04:00.
 
 ## 6. First run
 

@@ -23,11 +23,11 @@
                       "Entity": "LicenceSkus"
                     }
                   },
-                  "Property": "Power Platform Annual Cost"
+                  "Property": "Copilot Idle Seat Cost"
                 }
               },
-              "queryRef": "LicenceSkus.Power Platform Annual Cost",
-              "nativeQueryRef": "Power Platform Annual Cost"
+              "queryRef": "LicenceSkus.Copilot Idle Seat Cost",
+              "nativeQueryRef": "Copilot Idle Seat Cost"
             }
           ]
         }
@@ -86,7 +86,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Power Platform'"
+                  "Value": "'Cost of unused Copilot'"
                 }
               }
             },
@@ -148,7 +148,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cost a year'"
+                  "Value": "'A year, at list price'"
                 }
               }
             }

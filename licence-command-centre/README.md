@@ -16,7 +16,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 | `entra/` | One PowerShell script that creates the read-only app registration for Microsoft Graph |
 | `power-automate/flows/` | Three cloud flows: nightly Graph sync, daily renewal watch, weekly digest |
 | `power-automate/cards/` | The Teams Adaptive Card the renewal watch posts |
-| `power-bi/` | Power BI project (PBIP): semantic model, 26 DAX measures and six report pages |
+| `power-bi/` | Power BI project (PBIP): semantic model, 28 DAX measures and six report pages |
 | `data/` | July 2026 price list, 16-step negotiation checklist, contracts example |
 | `solution/` | The three flows as one importable Power Platform solution |
 | `docs/` | Build guide and how the renewal-impact model works |

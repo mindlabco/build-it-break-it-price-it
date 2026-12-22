@@ -42,11 +42,11 @@
                       "Entity": "LicenceSkus"
                     }
                   },
-                  "Property": "Copilot Seats"
+                  "Property": "Copilot Owned"
                 }
               },
-              "queryRef": "LicenceSkus.Copilot Seats",
-              "nativeQueryRef": "Copilot Seats"
+              "queryRef": "LicenceSkus.Copilot Owned",
+              "nativeQueryRef": "Copilot Owned"
             }
           ]
         }
@@ -85,7 +85,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Copilot adoption'"
+                  "Value": "'Copilot in use'"
                 }
               }
             },
@@ -147,7 +147,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Active users out of assigned seats'"
+                  "Value": "'People using it, out of licences owned'"
                 }
               }
             }

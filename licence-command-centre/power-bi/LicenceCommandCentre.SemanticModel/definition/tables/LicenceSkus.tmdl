@@ -69,6 +69,43 @@ table LicenceSkus
 		formatString: \$#,0;(\$#,0);\$#,0
 		lineageTag: b56323a5-5b98-4a32-8586-06c5e3cd5a86
 
+	measure 'Start Copilot' =
+			IF (
+				[Copilot Owned] = 0, "No paid Copilot licences yet",
+				IF ( ISBLANK ( [Copilot Active Users] ), [Copilot Owned] & " Copilot licences. No usage data yet",
+					[Copilot Active Users] & " of " & [Copilot Owned] & " Copilot licences in use"
+						& IF ( [Copilot Idle Seat Cost] > 0, ". $" & FORMAT ( [Copilot Idle Seat Cost], "#,0" ) & " a year unused" )
+				)
+			)
+		lineageTag: 893c8be7-1fa5-40b6-aed8-b73be8fd356f
+
+	measure 'Start Saving' =
+			IF ( [Annual Waste] > 0, "Save up to $" & FORMAT ( [Annual Waste], "#,0" ) & " a year", "No unused seats" )
+		lineageTag: af19472a-cbe6-417a-a6cd-ca818e0af86c
+
+	measure 'Start Action' =
+			VAR Urgent = TOPN ( 1, FILTER ( LicenceSubscriptions, LicenceSubscriptions[DaysToRenewal] >= 0 && LicenceSubscriptions[DaysToRenewal] <= 60 && LicenceSubscriptions[ReadinessScore] < 60 && LicenceSubscriptions[PriceMissing] <> TRUE () ), LicenceSubscriptions[DaysToRenewal], ASC, LicenceSubscriptions[SubscriptionId], ASC )
+			VAR Worst = TOPN ( 1, FILTER ( LicenceSkus, LicenceSkus[AnnualWaste] > 0 ), LicenceSkus[AnnualWaste], DESC, LicenceSkus[SkuPartNumber], ASC )
+			VAR Unused = SUMX ( Worst, LicenceSkus[UnassignedUnits] + LicenceSkus[InactiveAssigned] )
+			RETURN
+				SWITCH (
+					TRUE (),
+					NOT ISEMPTY ( Urgent ), "Work on the " & MAXX ( Urgent, LicenceSubscriptions[Title] ) & " renewal",
+					NOT ISEMPTY ( Worst ), "Check " & Unused & " unused " & MAXX ( Worst, LicenceSkus[Title] ) & IF ( Unused = 1, " seat", " seats" ),
+					"Nothing needs you today"
+				)
+		lineageTag: fb042d80-d2db-49fd-ac33-43e361bf31ba
+
+	measure 'Start Renewal' =
+			VAR NextOne = TOPN ( 1, FILTER ( LicenceSubscriptions, LicenceSubscriptions[DaysToRenewal] >= 0 ), LicenceSubscriptions[DaysToRenewal], ASC, LicenceSubscriptions[SubscriptionId], ASC )
+			RETURN
+				IF (
+					ISEMPTY ( NextOne ),
+					"No renewals found",
+					MAXX ( NextOne, LicenceSubscriptions[Title] ) & ", " & FORMAT ( MAXX ( NextOne, LicenceSubscriptions[NextLifecycleDate] ), "mmmm d, yyyy" ) & " (" & MAXX ( NextOne, LicenceSubscriptions[DaysToRenewal] ) & " days)"
+				)
+		lineageTag: 4920b05c-8eae-4b3b-89f8-59c3e297eadd
+
 	column Title
 		dataType: string
 		lineageTag: adcbb5a8-83fe-4dc4-8aa8-c778ef5da7f9

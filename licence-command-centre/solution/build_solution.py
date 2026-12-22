@@ -3,7 +3,7 @@ into an importable, unmanaged Power Platform solution. Run: python3 solution/bui
 import json, uuid, zipfile, pathlib
 from xml.sax.saxutils import escape, quoteattr
 R=pathlib.Path(__file__).resolve().parent.parent
-VER="1.0.0.3"; NS=uuid.UUID("5b6f7c1e-0d0c-4c59-9f0e-6c6363303031")
+VER="1.0.1.0"; NS=uuid.UUID("5b6f7c1e-0d0c-4c59-9f0e-6c6363303031")
 FLOWS=[("01-Nightly-Licence-Sync","LCC 01 Nightly Licence Sync"),("02-Renewal-Watch","LCC 02 Renewal Watch"),("03-Weekly-Renewal-Digest","LCC 03 Weekly Renewal Digest")]
 CONNS=[("shared_sharepointonline","LCC SharePoint"),("shared_teams","LCC Teams"),("shared_office365","LCC Outlook"),("shared_commondataserviceforapps","LCC Dataverse")]
 VARS=[("lcc_SiteUrl","LCC Site URL",0,"SharePoint site that holds the lists"),("lcc_TenantId","LCC Tenant ID",0,"Entra tenant ID"),("lcc_ClientId","LCC Client ID",0,"App registration client ID"),
@@ -28,7 +28,7 @@ def addr(i):
     return f'<Address><AddressNumber>{i}</AddressNumber><AddressTypeCode>1</AddressTypeCode><ShippingMethodCode>1</ShippingMethodCode></Address>'
 files["solution.xml"]=H+f'<ImportExportXml version="9.2.0.0" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" {XSI}><SolutionManifest><UniqueName>M365LicenceCommandCentre</UniqueName><LocalizedNames><LocalizedName description="M365 Licence Command Centre" languagecode="1033" /></LocalizedNames><Descriptions /><Version>{VER}</Version><Managed>0</Managed><Publisher><UniqueName>mindlablcc</UniqueName><LocalizedNames><LocalizedName description="Mindlab Systems" languagecode="1033" /></LocalizedNames><Descriptions />{nil}<CustomizationPrefix>lcc</CustomizationPrefix><CustomizationOptionValuePrefix>48210</CustomizationOptionValuePrefix><Addresses>{addr(1)}{addr(2)}</Addresses></Publisher><RootComponents>{roots}</RootComponents><MissingDependencies /></SolutionManifest></ImportExportXml>'
 files["[Content_Types].xml"]=H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/octet-stream" /><Default Extension="json" ContentType="application/octet-stream" /></Types>'
-out=R/"solution/M365LicenceCommandCentre_1_0_0_3.zip"
+out=R/"solution/M365LicenceCommandCentre_1_0_1_0.zip"
 with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     for k,v in files.items(): z.writestr(k,v)
 print(out,out.stat().st_size)

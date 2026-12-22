@@ -507,12 +507,13 @@
             },
             "Compose_Assigned": {
               "type": "Compose",
-              "inputs": "@int(coalesce(items('For_each_SKU')?['consumedUnits'], 0))",
+              "inputs": "@if(startsWith(string(coalesce(first(body('Filter_Sku_Price'))?['Unit'], 'user')), 'pack'), outputs('Compose_Enabled'), int(coalesce(items('For_each_SKU')?['consumedUnits'], 0)))",
               "runAfter": {
                 "Compose_Enabled": [
                   "Succeeded"
                 ]
-              }
+              },
+              "description": "Packs (Unit starts with 'pack') are shared by the whole tenant, so they count as assigned, not as waste"
             },
             "Compose_Unassigned": {
               "type": "Compose",

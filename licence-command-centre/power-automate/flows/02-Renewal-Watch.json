@@ -489,6 +489,231 @@
               "repetitions": 5
             }
           }
+        },
+        "Get_Copilot_Licences": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "LicenceSkus",
+              "$filter": "Category eq 'Copilot' and EnabledUnits ge 1 and LastSynced ge '@{addDays(utcNow(), -3, 'yyyy-MM-dd')}'",
+              "$top": 50
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {},
+          "description": "Paid Copilot licences seen by the last sync"
+        },
+        "Select_Copilot_Numbers": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Copilot_Licences')?['value']",
+            "select": {
+              "o": "@float(coalesce(item()?['EnabledUnits'], 0))",
+              "a": "@float(coalesce(item()?['AssignedUnits'], 0))",
+              "u": "@float(coalesce(item()?['UnassignedUnits'], 0))",
+              "w": "@mul(mul(float(coalesce(item()?['UnassignedUnits'], 0)), float(coalesce(item()?['NewUnitPrice'], 0))), 12)",
+              "p": "@float(coalesce(item()?['NewUnitPrice'], 0))",
+              "n": 1
+            }
+          },
+          "runAfter": {
+            "Get_Copilot_Licences": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Json": {
+          "type": "Compose",
+          "inputs": "@concat('{\"r\":{\"s\":', string(body('Select_Copilot_Numbers')), '}}')",
+          "runAfter": {
+            "Select_Copilot_Numbers": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Owned": {
+          "type": "Compose",
+          "inputs": "@xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/o)')",
+          "runAfter": {
+            "Compose_Copilot_Json": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Known": {
+          "type": "Compose",
+          "inputs": "@not(equals(first(body('Get_Copilot_Licences')?['value'])?['CopilotActiveUsers'], null))",
+          "runAfter": {
+            "Compose_Copilot_Owned": [
+              "Succeeded"
+            ]
+          },
+          "description": "False when there are no Copilot licences or the usage report could not be read. No alert is sent then"
+        },
+        "Compose_Copilot_In_Use": {
+          "type": "Compose",
+          "inputs": "@float(coalesce(first(body('Get_Copilot_Licences')?['value'])?['CopilotActiveUsers'], 0))",
+          "runAfter": {
+            "Compose_Copilot_Known": [
+              "Succeeded"
+            ]
+          },
+          "description": "People with any Copilot activity in the last 30 days"
+        },
+        "Compose_Copilot_Unused": {
+          "type": "Compose",
+          "inputs": "@max(sub(outputs('Compose_Copilot_Owned'), outputs('Compose_Copilot_In_Use')), 0)",
+          "runAfter": {
+            "Compose_Copilot_In_Use": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Unassigned": {
+          "type": "Compose",
+          "inputs": "@xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/u)')",
+          "runAfter": {
+            "Compose_Copilot_Unused": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Unused_Cost": {
+          "type": "Compose",
+          "inputs": "@add(xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/w)'), div(mul(mul(max(sub(xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/a)'), outputs('Compose_Copilot_In_Use')), 0), xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/p)')), 12), max(xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/n)'), 1)))",
+          "runAfter": {
+            "Compose_Copilot_Unassigned": [
+              "Succeeded"
+            ]
+          },
+          "description": "Unassigned licences at their own price, plus assigned but unused ones at the average Copilot price"
+        },
+        "If_Copilot_Unused_Changed": {
+          "type": "If",
+          "description": "Alerts once when the number of unused Copilot licences goes up. The number is stored in LicenceSkus, so there are no daily repeats",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@outputs('Compose_Copilot_Known')",
+                  true
+                ]
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@float(coalesce(first(body('Get_Copilot_Licences')?['value'])?['CopilotAlertUnused'], 0))",
+                    "@outputs('Compose_Copilot_Unused')"
+                  ]
+                }
+              }
+            ]
+          },
+          "actions": {
+            "If_Copilot_Unused_Went_Up": {
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@outputs('Compose_Copilot_Unused')",
+                  "@float(coalesce(first(body('Get_Copilot_Licences')?['value'])?['CopilotAlertUnused'], 0))"
+                ]
+              },
+              "actions": {
+                "Post_Copilot_Card": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_teams",
+                      "operationId": "PostCardToConversation",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                    },
+                    "parameters": {
+                      "poster": "Flow bot",
+                      "location": "Channel",
+                      "body/recipient/groupId": "@parameters('lcc_TeamsGroupId (lcc_TeamsGroupId)')",
+                      "body/recipient/channelId": "@parameters('lcc_TeamsChannelId (lcc_TeamsChannelId)')",
+                      "body/messageBody": "{\n  \"type\": \"AdaptiveCard\",\n  \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\",\n  \"version\": \"1.4\",\n  \"body\": [\n    {\n      \"type\": \"TextBlock\",\n      \"text\": \"@{formatNumber(outputs('Compose_Copilot_Unused'), 'N0')} Copilot licence(s) not being used\",\n      \"weight\": \"Bolder\",\n      \"size\": \"Large\",\n      \"wrap\": true\n    },\n    {\n      \"type\": \"TextBlock\",\n      \"text\": \"About $@{formatNumber(outputs('Compose_Copilot_Unused_Cost'), 'N0')} a year at list price\",\n      \"size\": \"Medium\",\n      \"wrap\": true,\n      \"spacing\": \"None\"\n    },\n    {\n      \"type\": \"FactSet\",\n      \"facts\": [\n        {\n          \"title\": \"You own\",\n          \"value\": \"@{formatNumber(outputs('Compose_Copilot_Owned'), 'N0')}\"\n        },\n        {\n          \"title\": \"In use\",\n          \"value\": \"@{formatNumber(outputs('Compose_Copilot_In_Use'), 'N0')}\"\n        },\n        {\n          \"title\": \"Not assigned\",\n          \"value\": \"@{formatNumber(outputs('Compose_Copilot_Unassigned'), 'N0')}\"\n        },\n        {\n          \"title\": \"Assigned, no use in 30 days\",\n          \"value\": \"@{formatNumber(max(sub(outputs('Compose_Copilot_Unused'), outputs('Compose_Copilot_Unassigned')), 0), 'N0')}\"\n        }\n      ]\n    },\n    {\n      \"type\": \"TextBlock\",\n      \"text\": \"Do this next: give the licence to someone who will use it, or drop it at renewal.\",\n      \"wrap\": true\n    }\n  ]\n}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "Email_Copilot_Alert": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@parameters('lcc_EscalationEmail (lcc_EscalationEmail)')",
+                      "emailMessage/Subject": "@{formatNumber(outputs('Compose_Copilot_Unused'), 'N0')} Copilot licence(s) not being used - about $@{formatNumber(outputs('Compose_Copilot_Unused_Cost'), 'N0')} a year",
+                      "emailMessage/Body": "<h2>Do this next</h2><p style='font-size:16px'>Give the licence to someone who will use it, or drop it at renewal.</p><p>You own <b>@{formatNumber(outputs('Compose_Copilot_Owned'), 'N0')}</b> Copilot licence(s). <b>@{formatNumber(outputs('Compose_Copilot_In_Use'), 'N0')}</b> in use in the last 30 days.<br/>Not assigned to anyone: <b>@{formatNumber(outputs('Compose_Copilot_Unassigned'), 'N0')}</b><br/>Assigned but not used: <b>@{formatNumber(max(sub(outputs('Compose_Copilot_Unused'), outputs('Compose_Copilot_Unassigned')), 0), 'N0')}</b><br/>Cost of the unused ones: about <b>$@{formatNumber(outputs('Compose_Copilot_Unused_Cost'), 'N0')}</b> a year at list price.</p><p>You get this once, when the number goes up.</p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Post_Copilot_Card": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut",
+                      "Skipped"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {}
+            },
+            "For_each_Copilot_Licence": {
+              "type": "Foreach",
+              "foreach": "@body('Get_Copilot_Licences')?['value']",
+              "actions": {
+                "Record_Copilot_Alert": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PatchItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+                      "table": "LicenceSkus",
+                      "id": "@items('For_each_Copilot_Licence')?['ID']",
+                      "item/Title": "@items('For_each_Copilot_Licence')?['Title']",
+                      "item/CopilotAlertUnused": "@outputs('Compose_Copilot_Unused')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "runAfter": {
+                "If_Copilot_Unused_Went_Up": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "Compose_Copilot_Unused_Cost": [
+              "Succeeded"
+            ]
+          }
         }
       }
     }

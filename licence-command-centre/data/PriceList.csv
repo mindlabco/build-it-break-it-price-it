@@ -24,7 +24,7 @@ Windows E3,WIN10_VDA_E3,Windows,6.63,7.63,user/month,No,+15%
 Windows E5,WIN10_VDA_E5,Windows,11.81,12.81,user/month,No,+8%
 Microsoft 365 Copilot,Microsoft_365_Copilot,Copilot,30.00,30.00,user/month,No,Copilot SKUs excluded from the July 2026 update
 Microsoft 365 Copilot Business,MICROSOFT_365_COPILOT_FOR_BUSINESS,Copilot,21.00,21.00,user/month,No,Under 300 users; promo price 18.00 to 31 Dec 2026
-Copilot Studio capacity pack (25k credits),Copilot_Studio_Capacity_Pack,Copilot,200.00,200.00,pack/month,Yes,Prepaid credits; pooled tenant-wide
+Copilot Studio capacity pack (25k credits),Copilot_Studio_Capacity_Pack,Copilot Studio,200.00,200.00,pack/month,Yes,Prepaid credits; pooled tenant-wide
 Power BI Pro,POWER_BI_PRO,Power Platform,14.00,14.00,user/month,No,Check current list price
 Power BI Premium Per User,PBI_PREMIUM_PER_USER,Power Platform,24.00,24.00,user/month,No,Check current list price
 Power Apps Premium,POWERAPPS_PER_USER,Power Platform,20.00,20.00,user/month,No,Check current list price

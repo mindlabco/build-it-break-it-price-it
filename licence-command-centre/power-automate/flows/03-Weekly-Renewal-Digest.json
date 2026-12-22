@@ -102,7 +102,9 @@
             "parameters": {
               "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
               "table": "LicenceSkus",
-              "$top": 5000
+              "$top": 5000,
+              "$filter": "Category ne 'Free' and LastSynced ge '@{addDays(utcNow(), -3, 'yyyy-MM-dd')}'",
+              "$orderby": "AnnualWaste desc"
             },
             "authentication": "@parameters('$authentication')"
           },
@@ -119,11 +121,9 @@
             "select": {
               "Licence": "@item()?['Title']",
               "Renews": "@formatDateTime(item()?['NextLifecycleDate'], 'dd MMM yyyy')",
-              "Days": "@item()?['DaysToRenewal']",
-              "Seats": "@item()?['TotalLicences']",
-              "Cost today": "@if(equals(item()?['PriceMissing'], true), 'Price missing', formatNumber(coalesce(item()?['AnnualCostNow'], 0), 'C0', 'en-US'))",
+              "Days left": "@item()?['DaysToRenewal']",
               "Cost at renewal": "@if(equals(item()?['PriceMissing'], true), 'Price missing', formatNumber(coalesce(item()?['AnnualCostAtRenewal'], 0), 'C0', 'en-US'))",
-              "Readiness": "@concat(string(coalesce(item()?['ReadinessScore'], 0)), '%')"
+              "Ready": "@concat(string(coalesce(item()?['ReadinessScore'], 0)), '%')"
             }
           },
           "runAfter": {
@@ -144,18 +144,6 @@
             ]
           }
         },
-        "Select_Impact": {
-          "type": "Select",
-          "inputs": {
-            "from": "@body('Get_Next_180_Days')?['value']",
-            "select": "@if(equals(item()?['PriceMissing'], true), 0, float(coalesce(item()?['RenewalImpact'], 0)))"
-          },
-          "runAfter": {
-            "Create_Table": [
-              "Succeeded"
-            ]
-          }
-        },
         "Select_Waste": {
           "type": "Select",
           "inputs": {
@@ -163,7 +151,170 @@
             "select": "@float(coalesce(item()?['AnnualWaste'], 0))"
           },
           "runAfter": {
-            "Select_Impact": [
+            "Create_Table": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Get_Next_Renewal": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "LicenceSubscriptions",
+              "$filter": "DaysToRenewal ge 0 and Category ne 'Free' and LastSynced ge '@{addDays(utcNow(), -3, 'yyyy-MM-dd')}'",
+              "$orderby": "DaysToRenewal asc",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Select_Waste": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Filter_Urgent": {
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Get_Next_180_Days')?['value']",
+            "where": "@and(lessOrEquals(item()?['DaysToRenewal'], 60), less(coalesce(item()?['ReadinessScore'], 0), 60), not(equals(item()?['PriceMissing'], true)))"
+          },
+          "runAfter": {
+            "Get_Next_Renewal": [
+              "Succeeded"
+            ]
+          },
+          "description": "Renewals inside 60 days that are not ready"
+        },
+        "Get_Copilot_Licences": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('lcc_SiteUrl (lcc_SiteUrl)')",
+              "table": "LicenceSkus",
+              "$filter": "Category eq 'Copilot' and EnabledUnits ge 1 and LastSynced ge '@{addDays(utcNow(), -3, 'yyyy-MM-dd')}'",
+              "$top": 50
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Filter_Urgent": [
+              "Succeeded"
+            ]
+          },
+          "description": "Paid Copilot licences seen by the last sync"
+        },
+        "Select_Copilot_Numbers": {
+          "type": "Select",
+          "inputs": {
+            "from": "@body('Get_Copilot_Licences')?['value']",
+            "select": {
+              "o": "@float(coalesce(item()?['EnabledUnits'], 0))",
+              "a": "@float(coalesce(item()?['AssignedUnits'], 0))",
+              "u": "@float(coalesce(item()?['UnassignedUnits'], 0))",
+              "w": "@mul(mul(float(coalesce(item()?['UnassignedUnits'], 0)), float(coalesce(item()?['NewUnitPrice'], 0))), 12)",
+              "p": "@float(coalesce(item()?['NewUnitPrice'], 0))",
+              "n": 1
+            }
+          },
+          "runAfter": {
+            "Get_Copilot_Licences": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Json": {
+          "type": "Compose",
+          "inputs": "@concat('{\"r\":{\"s\":', string(body('Select_Copilot_Numbers')), '}}')",
+          "runAfter": {
+            "Select_Copilot_Numbers": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Owned": {
+          "type": "Compose",
+          "inputs": "@xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/o)')",
+          "runAfter": {
+            "Compose_Copilot_Json": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Known": {
+          "type": "Compose",
+          "inputs": "@not(equals(first(body('Get_Copilot_Licences')?['value'])?['CopilotActiveUsers'], null))",
+          "runAfter": {
+            "Compose_Copilot_Owned": [
+              "Succeeded"
+            ]
+          },
+          "description": "False when there are no Copilot licences or the usage report could not be read. No alert is sent then"
+        },
+        "Compose_Copilot_In_Use": {
+          "type": "Compose",
+          "inputs": "@float(coalesce(first(body('Get_Copilot_Licences')?['value'])?['CopilotActiveUsers'], 0))",
+          "runAfter": {
+            "Compose_Copilot_Known": [
+              "Succeeded"
+            ]
+          },
+          "description": "People with any Copilot activity in the last 30 days"
+        },
+        "Compose_Copilot_Unused": {
+          "type": "Compose",
+          "inputs": "@max(sub(outputs('Compose_Copilot_Owned'), outputs('Compose_Copilot_In_Use')), 0)",
+          "runAfter": {
+            "Compose_Copilot_In_Use": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Unassigned": {
+          "type": "Compose",
+          "inputs": "@xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/u)')",
+          "runAfter": {
+            "Compose_Copilot_Unused": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Compose_Copilot_Unused_Cost": {
+          "type": "Compose",
+          "inputs": "@add(xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/w)'), div(mul(mul(max(sub(xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/a)'), outputs('Compose_Copilot_In_Use')), 0), xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/p)')), 12), max(xpath(xml(json(outputs('Compose_Copilot_Json'))), 'sum(/r/s/n)'), 1)))",
+          "runAfter": {
+            "Compose_Copilot_Unassigned": [
+              "Succeeded"
+            ]
+          },
+          "description": "Unassigned licences at their own price, plus assigned but unused ones at the average Copilot price"
+        },
+        "Compose_Do_First": {
+          "type": "Compose",
+          "inputs": "@if(not(empty(body('Filter_Urgent'))), concat('Work on the ', coalesce(first(body('Filter_Urgent'))?['Title'], ''), ' renewal. ', string(coalesce(first(body('Filter_Urgent'))?['DaysToRenewal'], 0)), ' days left and only ', string(coalesce(first(body('Filter_Urgent'))?['ReadinessScore'], 0)), '% ready.'), if(greater(float(coalesce(first(body('Get_Skus')?['value'])?['AnnualWaste'], 0)), 0), concat('Check ', formatNumber(add(float(coalesce(first(body('Get_Skus')?['value'])?['UnassignedUnits'], 0)), float(coalesce(first(body('Get_Skus')?['value'])?['InactiveAssigned'], 0))), 'N0'), ' unused ', coalesce(first(body('Get_Skus')?['value'])?['Title'], ''), ' seat(s). That could save about $', formatNumber(float(coalesce(first(body('Get_Skus')?['value'])?['AnnualWaste'], 0)), 'N0'), ' a year.'), 'Nothing needs you this week.'))",
+          "runAfter": {
+            "Compose_Copilot_Unused_Cost": [
+              "Succeeded"
+            ]
+          },
+          "description": "One thing to do: an unready renewal first, else the most expensive unused seats"
+        },
+        "Compose_Next_Renewal": {
+          "type": "Compose",
+          "inputs": "@if(empty(body('Get_Next_Renewal')?['value']), 'none found', concat(coalesce(first(body('Get_Next_Renewal')?['value'])?['Title'], ''), ', ', formatDateTime(coalesce(first(body('Get_Next_Renewal')?['value'])?['NextLifecycleDate'], utcNow()), 'dd MMM yyyy'), ' (', string(coalesce(first(body('Get_Next_Renewal')?['value'])?['DaysToRenewal'], 0)), ' days)'))",
+          "runAfter": {
+            "Compose_Do_First": [
               "Succeeded"
             ]
           }
@@ -178,14 +329,14 @@
             },
             "parameters": {
               "emailMessage/To": "@parameters('lcc_DigestRecipients (lcc_DigestRecipients)')",
-              "emailMessage/Subject": "Licence renewals - next 180 days (@{length(body('Get_Next_180_Days')?['value'])} renewals)",
-              "emailMessage/Body": "<h3>Licence renewals in the next 180 days</h3><p>Price increase at these renewals: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Impact'), ','), if(empty(body('Select_Impact')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.<br/>Unused and inactive seats across the tenant: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Waste'), ','), if(empty(body('Select_Waste')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year.</p>@{body('Create_Table')}<p>Open the Power BI dashboard for the right-sized renewal cost.</p>",
+              "emailMessage/Subject": "This week: @{outputs('Compose_Do_First')}",
+              "emailMessage/Body": "<h2>Do this first</h2><p style='font-size:18px'>&#128073; <b>@{outputs('Compose_Do_First')}</b></p><p style='font-size:15px;line-height:1.8'>&#129302; Copilot: <b>@{if(outputs('Compose_Copilot_Known'), concat(formatNumber(outputs('Compose_Copilot_In_Use'), 'N0'), ' of ', formatNumber(outputs('Compose_Copilot_Owned'), 'N0'), ' licences in use', if(greater(outputs('Compose_Copilot_Unused'), 0), concat('. Unused: about $', formatNumber(outputs('Compose_Copilot_Unused_Cost'), 'N0'), ' a year'), '')), 'no usage data')}</b><br/>&#128176; Unused seats cost: <b>@{formatNumber(xpath(xml(json(concat('{\"r\":{\"w\":[', join(body('Select_Waste'), ','), if(empty(body('Select_Waste')), '0', ''), ']}}'))), 'sum(/r/w)'), 'C0', 'en-US')}</b> a year<br/>&#128197; Next renewal: <b>@{outputs('Compose_Next_Renewal')}</b></p>@{if(empty(body('Get_Next_180_Days')?['value']), '<p>No renewals in the next 180 days.</p>', concat('<p><b>Renewals in the next 180 days</b></p>', body('Create_Table')))}<p style='color:#666'>That's all. Details are in the Power BI report.</p>",
               "emailMessage/Importance": "Normal"
             },
             "authentication": "@parameters('$authentication')"
           },
           "runAfter": {
-            "Select_Waste": [
+            "Compose_Next_Renewal": [
               "Succeeded"
             ]
           }

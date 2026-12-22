@@ -1,12 +1,12 @@
 # M365 Licence Command Centre
 
-**What you pay, what you waste, and what to say to Microsoft before you renew.**
+**Is your Copilot being used, what does the rest cost, and what should you do before you renew?**
 
-A free Power Platform solution that pulls your Microsoft 365, Copilot and Power Platform licences live from Microsoft Graph every night. It shows the cost of each renewal at the July 2026 prices, alerts owners before each renewal date, and walks them through a negotiation checklist with a readiness score.
+A free Power Platform solution that checks every night, live from Microsoft Graph, how many of your Copilot licences are in use and what the unused ones cost. It does the same for Microsoft 365 and Power Platform. It shows the cost of each renewal at the July 2026 prices, alerts owners before each renewal date, and walks them through a negotiation checklist with a readiness score.
 
 Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
-> **Status: preview (22 December 2026).** The SharePoint lists and all three flows have now run in a live tenant: the nightly sync, the Teams cards and emails, the 16-step checklist and the weekly digest all worked. It was a small tenant, so try it in a dev or sandbox tenant first. All six Power BI pages load with live data too.
+> **Status: preview (22 December 2026).** The SharePoint lists and all three flows have now run in a live tenant: the nightly sync, the Teams cards and emails, the 16-step checklist and the weekly digest all worked. It was a small tenant, so try it in a dev or sandbox tenant first. All seven Power BI pages, the Copilot alert and the short Monday email work with live data too.
 
 ## What's in the box
 
@@ -16,7 +16,7 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 | `entra/` | One PowerShell script that creates the read-only app registration for Microsoft Graph |
 | `power-automate/flows/` | Three cloud flows: nightly Graph sync, daily renewal watch, weekly digest |
 | `power-automate/cards/` | The Teams Adaptive Card the renewal watch posts |
-| `power-bi/` | Power BI project (PBIP): semantic model, 28 DAX measures and six report pages |
+| `power-bi/` | Power BI project (PBIP): semantic model, 32 DAX measures and seven report pages |
 | `data/` | July 2026 price list, 16-step negotiation checklist, contracts example |
 | `solution/` | The three flows as one importable Power Platform solution |
 | `docs/` | Build guide and how the renewal-impact model works |
@@ -27,7 +27,8 @@ Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 2. **One package.** SharePoint lists, Power Automate and Power BI, all in this repo.
 3. **Renewal-impact model.** Every subscription gets today's cost, the cost at renewal at July 2026 list prices (less your discount, plus 5% if you pay monthly), and the difference.
 4. **Negotiation readiness built into the workflow.** Every renewal inside 180 days gets a 16-step checklist. Owners tick off steps and a weighted readiness score feeds the alerts. Under 60% inside 60 days, the flow escalates.
-5. **Copilot and Power Platform sit next to Microsoft 365.** Copilot seats against people active in the last 30 days, plus Power Apps, Power Automate and Power BI licence costs.
+5. **Copilot comes first.** The first card in the report says how many Copilot licences are in use, out of the ones you own, and what the unused ones cost a year. You get one alert when the unused number goes up, not one every day. Power Apps, Power Automate and Power BI costs sit next to it.
+6. **Easy to act on.** The report opens on a Start here page with one thing to do first. The Monday email leads with the same line.
 
 ## Quick start
 
@@ -57,7 +58,15 @@ The repo holds no tenant data: the lists, prices and contracts here are examples
 - Keep the SharePoint site private. Viewers only need access to the app.
 - Screenshots or demos: use a dev tenant with made-up users. The lists store counts per SKU, not user names, but owner emails appear in Contracts and NegotiationTasks.
 
-## What changed (22 December 2026, after the first live test)
+## What changed (version 1.0.1.0, 22 December 2026)
+
+- **Start here page:** four plain answers, with Copilot at the top and one thing to do first.
+- **Copilot alert:** a Teams card and an email when unused Copilot licences go up. It stays quiet when nothing changed or when Microsoft's usage report can't be read.
+- **Shorter Monday email:** the subject line is the one thing to do this week.
+- **Copilot Studio packs:** counted as packs, so they no longer look like unused seats.
+- **Already installed?** Add a Number column called `CopilotAlertUnused` to the LicenceSkus list before you import this version.
+
+## What changed (version 1.0.0.3, 22 December 2026, after the first live test)
 
 - **Importable solution:** no need to build the flows by hand.
 - **App secret:** read from Azure Key Vault through Dataverse. Flows can't use a secret environment variable directly.

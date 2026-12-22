@@ -244,6 +244,13 @@
                           "Value": "'Power Platform'"
                         }
                       }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Copilot Studio'"
+                        }
+                      }
                     ]
                   ]
                 }

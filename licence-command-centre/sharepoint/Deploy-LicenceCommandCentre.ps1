@@ -79,7 +79,7 @@ foreach ($f in @(
     @{N='SkuId';T='Text'}, @{N='SkuPartNumber';T='Text'}, @{N='Category';T='Text'},
     @{N='EnabledUnits';T='Number'}, @{N='AssignedUnits';T='Number'}, @{N='UnassignedUnits';T='Number'},
     @{N='InactiveAssigned';T='Number'}, @{N='DisabledAssigned';T='Number'},
-    @{N='CopilotActiveUsers';T='Number'}, @{N='NewUnitPrice';T='Number'},
+    @{N='CopilotActiveUsers';T='Number'}, @{N='CopilotAlertUnused';T='Number'}, @{N='NewUnitPrice';T='Number'},
     @{N='AnnualWaste';T='Number'}, @{N='LastSynced';T='DateTime'})) {
     Add-LccField 'LicenceSkus' $f.N $f.T
 }

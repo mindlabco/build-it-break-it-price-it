@@ -17,11 +17,11 @@ table LicenceSubscriptions
 		formatString: 0.0%
 		lineageTag: e9dba677-fb1f-4545-a391-adcd39bd9620
 
-	measure 'Renewals Next 90 Days' = CALCULATE ( COUNTROWS ( LicenceSubscriptions ), LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 90 )
+	measure 'Renewals Next 90 Days' = CALCULATE ( COUNTROWS ( LicenceSubscriptions ), LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 90 ) + 0
 		formatString: 0
 		lineageTag: b669ec2b-0389-4e24-8fee-ee731a0af6e1
 
-	measure 'Cost Renewing Next 180 Days' = CALCULATE ( [Annual Cost At Renewal], LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 180 )
+	measure 'Cost Renewing Next 180 Days' = CALCULATE ( [Annual Cost At Renewal], LicenceSubscriptions[DaysToRenewal] >= 0, LicenceSubscriptions[DaysToRenewal] <= 180 ) + 0
 		formatString: \$#,0;(\$#,0);\$#,0
 		lineageTag: 21a8138c-cb6e-4bd7-97b4-07b608ce9d69
 
@@ -29,7 +29,7 @@ table LicenceSubscriptions
 		formatString: 0%
 		lineageTag: 161735cc-24f7-4fd3-b736-0507f963e9ac
 
-	measure 'Unpriced Subscriptions' = CALCULATE ( COUNTROWS ( LicenceSubscriptions ), LicenceSubscriptions[PriceMissing] = TRUE () )
+	measure 'Unpriced Subscriptions' = CALCULATE ( COUNTROWS ( LicenceSubscriptions ), LicenceSubscriptions[PriceMissing] = TRUE () ) + 0
 		formatString: 0
 		lineageTag: 24840530-cfb7-4a83-a9b7-b918c9e8ea58
 
@@ -163,6 +163,7 @@ table LicenceSubscriptions
 				    Items = Source{[Title = "LicenceSubscriptions"]}[Items],
 				    Kept = Table.SelectColumns(Items, {"Title", "SubscriptionId", "SkuId", "SkuPartNumber", "Category", "Status", "IsTrial", "TotalLicences", "NextLifecycleDate", "DaysToRenewal", "CurrentUnitPrice", "NewUnitPrice", "AnnualCostNow", "AnnualCostAtRenewal", "RenewalImpact", "PriceMissing", "ReadinessScore", "OwnerEmail", "LastSynced"}, MissingField.UseNull),
 				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SubscriptionId", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"Status", type text}, {"IsTrial", type logical}, {"TotalLicences", Int64.Type}, {"NextLifecycleDate", type datetime}, {"DaysToRenewal", Int64.Type}, {"CurrentUnitPrice", type number}, {"NewUnitPrice", type number}, {"AnnualCostNow", type number}, {"AnnualCostAtRenewal", type number}, {"RenewalImpact", type number}, {"PriceMissing", type logical}, {"ReadinessScore", type number}, {"OwnerEmail", type text}, {"LastSynced", type datetime}}),
-				    WithMonth = Table.AddColumn(Typed, "RenewalMonth", each if [NextLifecycleDate] = null then null else Date.StartOfMonth(DateTime.Date([NextLifecycleDate])), type date)
+				    Live = Table.SelectRows(Typed, each [Category] <> "Free" and [Status] <> "Suspended" and [Status] <> "LockedOut" and ([LastSynced] = null or [LastSynced] >= DateTime.From(Date.AddDays(DateTime.Date(DateTime.LocalNow()), -4)))),
+				    WithMonth = Table.AddColumn(Live, "RenewalMonth", each if [NextLifecycleDate] = null then null else Date.StartOfMonth(DateTime.Date([NextLifecycleDate])), type date)
 				in
 				    WithMonth

@@ -6,7 +6,7 @@ A free Power Platform solution that pulls your Microsoft 365, Copilot and Power 
 
 Built for the YouTube channel **Build It. Break It. Price It.** by Paras Dodhia.
 
-> **Status: preview (22 December 2026).** The SharePoint lists and all three flows have now run in a live tenant: the nightly sync, the Teams cards and emails, the 16-step checklist and the weekly digest all worked. It was a small tenant, so try it in a dev or sandbox tenant first. The Power BI report passes Microsoft's published schemas but is still being tested against live data.
+> **Status: preview (22 December 2026).** The SharePoint lists and all three flows have now run in a live tenant: the nightly sync, the Teams cards and emails, the 16-step checklist and the weekly digest all worked. It was a small tenant, so try it in a dev or sandbox tenant first. All six Power BI pages load with live data too.
 
 ## What's in the box
 
@@ -65,6 +65,7 @@ The repo holds no tenant data: the lists, prices and contracts here are examples
 - **Copilot Business:** its real part number is `MICROSOFT_365_COPILOT_FOR_BUSINESS`. It is now priced and counted.
 - **Price list:** added Business Premium (no Teams), Teams Enterprise and 12 free or trial products.
 - **Monthly billing:** the 5% uplift is now applied. It was being missed.
+- **Power BI:** free and expired products no longer clutter the charts, and unassigned Copilot seats count as idle cost.
 - **Cancelled subscriptions:** ignored once the nightly sync hasn't seen them for 3 days.
 
 ## What changed (21 December 2026)

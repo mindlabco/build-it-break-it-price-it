@@ -1,7 +1,7 @@
 table NegotiationTasks
 	lineageTag: 78bf14a0-4c5b-484c-9183-7bbf3aac5bab
 
-	measure 'Overdue Steps' = CALCULATE ( COUNTROWS ( NegotiationTasks ), NOT NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" }, NegotiationTasks[DueDate] < NOW (), NegotiationTasks[RenewalDate] >= TODAY () )
+	measure 'Overdue Steps' = CALCULATE ( COUNTROWS ( NegotiationTasks ), NOT NegotiationTasks[TaskStatus] IN { "Done", "Not applicable" }, NegotiationTasks[DueDate] < NOW (), NegotiationTasks[RenewalDate] >= TODAY () ) + 0
 		formatString: 0
 		lineageTag: ac0f7367-6dee-4756-a4ec-d44341365d10
 

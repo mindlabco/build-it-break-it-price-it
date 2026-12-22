@@ -58,6 +58,7 @@ table RenewalHistory
 				    Kept = Table.SelectColumns(Items, {"SnapshotDate", "SkuPartNumber", "EnabledUnits", "AssignedUnits", "InactiveAssigned", "AnnualWaste"}, MissingField.UseNull),
 				    Typed = Table.TransformColumnTypes(Kept, {{"SnapshotDate", type datetime}, {"SkuPartNumber", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"AnnualWaste", type number}}),
 				    WithDay = Table.AddColumn(Typed, "SnapshotDay", each if [SnapshotDate] = null then null else DateTime.Date([SnapshotDate]), type date),
-				    OnePerDay = Table.Distinct(WithDay, {"SnapshotDay", "SkuPartNumber"})
+				    Newest = Table.Buffer(Table.Sort(WithDay, {{"SnapshotDate", Order.Descending}})),
+				    OnePerDay = Table.Distinct(Newest, {"SnapshotDay", "SkuPartNumber"})
 				in
 				    OnePerDay

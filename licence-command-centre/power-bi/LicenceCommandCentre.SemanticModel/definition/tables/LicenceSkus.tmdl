@@ -53,7 +53,7 @@ table LicenceSkus
 		formatString: 0%
 		lineageTag: ae4dfebf-aa6e-41db-88bb-2d4c65823396
 
-	measure 'Copilot Idle Seat Cost' = IF ( ISBLANK ( [Copilot Active Users] ), BLANK (), CALCULATE ( MAX ( [Copilot Seats] - [Copilot Active Users], 0 ) * AVERAGE ( LicenceSkus[NewUnitPrice] ) * 12, LicenceSkus[Category] = "Copilot" ) )
+	measure 'Copilot Idle Seat Cost' = IF ( ISBLANK ( [Copilot Active Users] ), BLANK (), CALCULATE ( MAX ( [Copilot Seats] - [Copilot Active Users], 0 ) * AVERAGE ( LicenceSkus[NewUnitPrice] ) * 12 + SUMX ( LicenceSkus, LicenceSkus[UnassignedUnits] * LicenceSkus[NewUnitPrice] * 12 ), LicenceSkus[Category] = "Copilot" ) )
 		formatString: \$#,0;(\$#,0);\$#,0
 		lineageTag: 2cba1504-90fc-426f-9cbb-a528618fe46b
 
@@ -146,6 +146,7 @@ table LicenceSkus
 				    Source = SharePoint.Tables(SiteUrl, [Implementation = "2.0", ViewMode = "All"]),
 				    Items = Source{[Title = "LicenceSkus"]}[Items],
 				    Kept = Table.SelectColumns(Items, {"Title", "SkuId", "SkuPartNumber", "Category", "EnabledUnits", "AssignedUnits", "UnassignedUnits", "InactiveAssigned", "DisabledAssigned", "CopilotActiveUsers", "NewUnitPrice", "AnnualWaste", "LastSynced"}, MissingField.UseNull),
-				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"UnassignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"DisabledAssigned", Int64.Type}, {"CopilotActiveUsers", Int64.Type}, {"NewUnitPrice", type number}, {"AnnualWaste", type number}, {"LastSynced", type datetime}})
+				    Typed = Table.TransformColumnTypes(Kept, {{"Title", type text}, {"SkuId", type text}, {"SkuPartNumber", type text}, {"Category", type text}, {"EnabledUnits", Int64.Type}, {"AssignedUnits", Int64.Type}, {"UnassignedUnits", Int64.Type}, {"InactiveAssigned", Int64.Type}, {"DisabledAssigned", Int64.Type}, {"CopilotActiveUsers", Int64.Type}, {"NewUnitPrice", type number}, {"AnnualWaste", type number}, {"LastSynced", type datetime}}),
+				    Paid = Table.SelectRows(Typed, each [Category] <> "Free" and [EnabledUnits] <> 0)
 				in
-				    Typed
+				    Paid

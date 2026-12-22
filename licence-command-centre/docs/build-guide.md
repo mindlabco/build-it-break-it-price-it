@@ -4,7 +4,7 @@ About 45–60 minutes the first time.
 
 ## 1. SharePoint (10 min)
 
-1. Create a team site called **Licence Command Centre**. Keep it private: it holds cost data.
+1. Create a team site called **Licence Command Centre**. Keep it private: it holds cost data. In **Site settings › Regional settings**, set your own time zone, because the report shows dates in the site's time zone.
 2. Install PnP.PowerShell 2.x and register a PnP app once: `Register-PnPEntraIDAppForInteractiveLogin`.
 3. Run:
    ```powershell
@@ -62,7 +62,9 @@ Expressions worth explaining on camera:
 
 1. Open `power-bi/LicenceCommandCentre.pbip` in Power BI Desktop. Turn on **File › Options › Preview features › Power BI Project (.pbip) save option** if asked.
 2. Set the **SiteUrl** parameter and sign in to SharePoint with your organisational account.
-3. The model, 26 measures and six report pages are ready. Check that each page loads, then publish and schedule a refresh at 04:00.
+3. No Windows PC? Copy `power-bi/` to a private Git repo and connect a Premium Per User or Fabric workspace to it under **Workspace settings › Git integration**.
+4. Free products, expired subscriptions and subscriptions the sync no longer sees are left out of the report.
+5. The model, 26 measures and six report pages are ready. Check that each page loads, then publish and schedule a refresh at 04:00.
 
 ## 6. First run
 
